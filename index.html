@@ -1191,12 +1191,39 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 
   function chave(l) { return String(l == null ? '' : l).replace(/\s+/g, ' ').trim().toUpperCase(); }
 
+  function linhaNum(it) {
+    if (!it) return '';
+    return it.codigo ? (it.nome + ' ' + it.codigo) : (it.nome || '');
+  }
+
+  function memorizarUm(memoria, it, numerica, escrita) {
+    if (!memoria || !it) return;
+    numerica = numerica || linhaNum(it);
+    escrita = escrita || bloco(it);
+    var par = { numerica: numerica, escrita: escrita.slice(), item: it };
+    if (numerica) memoria[chave(numerica)] = par;
+    if (escrita && escrita.length) memoria[chave(escrita.join('\n'))] = par;
+    return par;
+  }
+
+  function memorizar(memoria, itens, linhas) {
+    (itens || []).forEach(function (it, i) { memorizarUm(memoria, it, linhas && linhas[i]); });
+  }
+
+  function itemMem(memoria, l) {
+    var v = memoria && memoria[chave(l)];
+    if (!v) return null;
+    if (v.item) return v.item;
+    if (v.codigo != null) return v;
+    return null;
+  }
+
   function ehLinhaNumerica(linhas, i, memoria) {
     var l = linhas[i];
     if (vazia(l) || RE_CAB.test(l.trim()) || ehPoso(l)) return null;
     if (/^\s*[-–—•*]/.test(l) && ehPoso(proxNaoVazia(linhas, i))) return null; // nome de um bloco já escrito
-    var lembrado = memoria && memoria[chave(l)];
-    if (lembrado && lembrado.codigo != null) return lembrado;
+    var lembrado = itemMem(memoria, l);
+    if (lembrado && (lembrado.codigo != null || lembrado.regra === 'fixa' || lembrado.regra === 'jejum')) return lembrado;
     return interpretar(l);
   }
 
@@ -1220,6 +1247,8 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
         continue;
       }
       n++;
+      memorizarUm(memoria, it, l);
+      memorizarUm(memoria, it, linhaNum(it));
       if (it.regra === 'insulina') { insulinas.push(it); continue; }
       if (!temCab) {
         while (out.length && vazia(out[out.length - 1])) out.pop();
@@ -1275,7 +1304,117 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     return { linhas: r.saida.replace(/\n+$/, '').split('\n'), itens: r.itens };
   }
 
-  var api = { converter: converter, contar: contar, interpretar: interpretar, sistema: sistema, chave: chave };
+  function contarEscritos(linhas) {
+    var n = 0, i;
+    for (i = 0; i < linhas.length; i++) {
+      if (vazia(linhas[i]) || RE_CAB.test(linhas[i].trim()) || RE_NOME.test(linhas[i].trim()) || ehPoso(linhas[i])) continue;
+      if (ehPoso(proxNaoVazia(linhas, i))) n++;
+    }
+    return n;
+  }
+
+  function estado(par) {
+    var lin = (par || []).map(function (l) { return String(l == null ? '' : l); });
+    var num = 0, i;
+    for (i = 0; i < lin.length; i++) if (ehLinhaNumerica(lin, i)) num++;
+    if (num > 0) return 'numerica';
+    if (contarEscritos(lin) > 0) return 'escrita';
+    return 'vazia';
+  }
+
+  function blocoEscritoEm(linhas, i) {
+    var l = linhas[i];
+    if (vazia(l) || RE_CAB.test(l.trim()) || RE_NOME.test(l.trim()) || ehPoso(l)) return null;
+    if (!ehPoso(proxNaoVazia(linhas, i))) return null;
+    var j = i + 1;
+    while (j < linhas.length && vazia(linhas[j])) j++;
+    if (j >= linhas.length) return null;
+    return { nome: l, poso: linhas[j], fim: j };
+  }
+
+  function reverso(nome, poso, memoria) {
+    var v = memoria && (memoria[chave(nome + '\n' + poso)] || memoria[chave(nome)]);
+    if (v && v.numerica) return v;
+    var texto = String(nome || '').replace(/^\s*[-–—•*]\s*/, '') + '\n' + poso;
+    var r = T.transcrever(texto, { sentido: 'texto' });
+    var it = r.itens && r.itens[0];
+    if (it && it.codigo) {
+      var par = { numerica: linhaNum(it), escrita: [nome, poso], item: it };
+      if (memoria) memorizarUm(memoria, it, par.numerica, par.escrita);
+      return par;
+    }
+    return null;
+  }
+
+  // Converte blocos escritos de volta à forma numérica (NOME DOSE 0-0-1).
+  // Usa o par guardado quando houver (para não perder EM JEJUM); senão, a lógica reversa do Transcritor.
+  function paraNumerica(par, memoria) {
+    var linhas = (par || []).map(function (l) { return String(l == null ? '' : l); });
+    var ini = (linhas.length && RE_NOME.test(linhas[0].trim())) ? 1 : 0;
+    var pref = linhas.slice(0, ini), orais = [], insulinas = [], restos = [], n = 0, i = ini;
+    while (i < linhas.length) {
+      var l = linhas[i];
+      if (vazia(l) || RE_CAB.test(l.trim())) { i++; continue; }
+      var bl = blocoEscritoEm(linhas, i);
+      if (bl) {
+        var parM = reverso(bl.nome, bl.poso, memoria);
+        if (parM && parM.numerica) {
+          n++;
+          if (parM.item && parM.item.regra === 'insulina') insulinas.push(parM.numerica);
+          else orais.push(parM.numerica);
+        } else {
+          restos.push(bl.nome, bl.poso);
+        }
+        i = bl.fim + 1;
+        continue;
+      }
+      var itN = ehLinhaNumerica(linhas, i, memoria);
+      if (itN) {
+        var linN = linhaNum(itN) || l;
+        var guard = memoria && memoria[chave(l)];
+        if (guard && guard.numerica) linN = guard.numerica;
+        if (itN.regra === 'insulina') insulinas.push(linN);
+        else orais.push(linN);
+        i++;
+        continue;
+      }
+      restos.push(l);
+      i++;
+    }
+    var out = pref.slice();
+    while (out.length && vazia(out[out.length - 1])) out.pop();
+    var meds = orais.concat(insulinas);
+    if (meds.length) {
+      if (out.length) out.push('');
+      out.push(HEAD_ORAL);
+      meds.forEach(function (x) { out.push(x); });
+    }
+    if (restos.length) {
+      if (out.length && !vazia(out[out.length - 1])) out.push('');
+      restos.forEach(function (x) { out.push(x); });
+    }
+    while (out.length && vazia(out[out.length - 1])) out.pop();
+    return { linhas: out, convertidas: n };
+  }
+
+  function alternar(par, memoria) {
+    var est = estado(par);
+    if (est === 'numerica') {
+      var r = converter(par, memoria);
+      r.estado = 'numerica';
+      r.destino = 'escrita';
+      return r;
+    }
+    if (est === 'escrita') {
+      var r2 = paraNumerica(par, memoria);
+      r2.estado = 'escrita';
+      r2.destino = 'numerica';
+      return r2;
+    }
+    return { linhas: (par || []).slice(), convertidas: 0, estado: 'vazia' };
+  }
+
+  var api = { converter: converter, paraNumerica: paraNumerica, alternar: alternar, estado: estado, contar: contar, interpretar: interpretar, sistema: sistema, memorizar: memorizar, chave: chave };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ReceituarioNumerica = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1800,6 +1939,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     aplicarEspacos();
     travado=false;
     sincronizarNomeSessao();
+    rotuloPosologia();
   }
   function carregarTipo(){ mostrarFolha($('tipo').value,true); }
   function normalizar(){
@@ -1832,6 +1972,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     if(c)restaurarCursor(c);
     travado=false;
     sincronizarNomeSessao();
+    rotuloPosologia();
   }
   function colarTexto(t){
     t=String(t||'').replace(/\r\n?/g,'\n');
@@ -1841,7 +1982,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     if($('tipo').value==='receita'){
       var sis=ReceituarioNumerica.sistema(t);
       if(sis){
-        sis.itens.forEach(function(it,i){ memoriaPosologia[ReceituarioNumerica.chave(sis.linhas[i])]=it; });
+        ReceituarioNumerica.memorizar(memoriaPosologia, sis.itens, sis.linhas);
         t=sis.linhas.join('\n'); doSistema=true;
       }
     }
@@ -1854,16 +1995,32 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     // só nos receituários: lista numérica colada (ex.: LOSARTANA 50MG 1-0-1) já vira texto
     if(!doSistema&&$('tipo').value==='receita'&&ReceituarioNumerica.contar(t)>0) formatarPosologia(true);
   }
-  // Formatação numérica (mesma lógica do Transcritor): só na receita.
+  function rotuloPosologia(){
+    var b=$('bposo');
+    if(!b) return;
+    if($('tipo').value!=='receita'){ b.classList.add('oculto'); return; }
+    b.classList.remove('oculto');
+    var est=ReceituarioNumerica.estado(folhaSemData());
+    if(est==='escrita'){
+      b.textContent='Posologia numérica';
+      b.title='Passa a posologia escrita de volta para a forma numérica (LOSARTANA 50MG 1-0-1)';
+    }else{
+      b.textContent='Posologia escrita';
+      b.title='Passa a posologia numérica (LOSARTANA 50MG 1-0-1) para a forma escrita (TOMAR 01 COMPRIMIDO...)';
+    }
+  }
+  // Alterna entre forma numérica e escrita (mesma lógica do Transcritor): só na receita.
   function formatarPosologia(auto){
     if($('tipo').value!=='receita') return 0;
-    var r=ReceituarioNumerica.converter(folhaSemData(),memoriaPosologia);
-    if(!r.convertidas){ if(!auto) msg('Nenhuma linha numérica para formatar.'); return 0; }
+    var r=ReceituarioNumerica.alternar(folhaSemData(),memoriaPosologia);
+    if(!r.convertidas){ if(!auto) msg('Nenhuma posologia para converter.'); rotuloPosologia(); return 0; }
     preencher(r.linhas);
+    rotuloPosologia();
     var ps=ed.querySelectorAll('p'),ult=null,i;
     for(i=ps.length-1;i>=0;i--){ if(textoPara(ps[i])!==''){ult=ps[i];break;} }
     if(ult){ ed.focus(); var rg=document.createRange(); rg.selectNodeContents(ult); rg.collapse(false); var s=getSelection(); s.removeAllRanges(); s.addRange(rg); }
-    msg(r.convertidas===1?'1 linha formatada.':r.convertidas+' linhas formatadas.');
+    if(r.destino==='numerica') msg(r.convertidas===1?'1 linha na forma numérica.':r.convertidas+' linhas na forma numérica.');
+    else msg(r.convertidas===1?'1 linha formatada.':r.convertidas+' linhas formatadas.');
     return r.convertidas;
   }
   function msg(s){$('msg').textContent=s;setTimeout(function(){if($('msg').textContent===s)$('msg').textContent='';},3500);}
@@ -1938,7 +2095,9 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     nomeArquivo:nomeDocx,
     nomeSessao:function(){return nomeSessao;},
     limpar:limparTudo,
-    formatarPosologia:function(){return formatarPosologia(false);}
+    formatarPosologia:function(){return formatarPosologia(false);},
+    estadoPosologia:function(){return $('tipo').value==='receita'?ReceituarioNumerica.estado(folhaSemData()):'';},
+    rotuloPosologia:function(){return $('bposo').textContent;}
   };
 
   marcarAba(); preencherSelect(); mostrarFolha($('tipo').value,false);
