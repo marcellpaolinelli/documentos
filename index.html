@@ -78,7 +78,29 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     { id: 'ergometrico', nome: 'Teste ergométrico', cab: 'SOLICITO:', fixo: 'TESTE ERGOMÉTRICO', hd: true, hdPadrao: 'DOR ATÍPICA' },
     { id: 'mmii', nome: 'USG Doppler de MMII', cab: 'SOLICITO:', fixo: 'USG DOPPLER VENOSO DE MEMBROS INFERIORES', hd: true, hdPadrao: 'INSUFICIÊNCIA VENOSA PERIFÉRICA?' },
     { id: 'abdome', nome: 'USG de abdome total', cab: 'SOLICITO:', fixo: 'USG DE ABDOME TOTAL', hd: true, hdPadrao: 'ESTEATOSE HEPÁTICA? ATEROMATOSE?' },
-    { id: 'labs', nome: 'Exames laboratoriais', cab: 'SOLICITO:', fixo: '', hd: false, hdPadrao: '' },
+    { id: 'labs', nome: 'Exames laboratoriais', cab: 'SOLICITO:', fixo: '', hd: false, hdPadrao: '', corpo: [
+      'HEMOGRAMA COMPLETO',
+      'UREIA, CREATININA',
+      'SÓDIO, POTÁSSIO',
+      'TSH, T4 LIVRE',
+      'GLICEMIA DE JEJUM, HB GLICADA',
+      'ÁCIDO ÚRICO',
+      'COLESTEROL TOTAL E FRAÇÕES',
+      'TRIGLICÉRIDES',
+      '25 (OH) VITAMINA D',
+      'VITAMINA B12',
+      'PCR ULTRASSENSÍVEL',
+      'TGO, TGP',
+      'FERRO, FERRITINA',
+      'CPK',
+      'BNP',
+      'PSA TOTAL E LIVRE',
+      'DIGOXINEMIA',
+      'RELAÇÃO ALDOSTERONA/RENINA',
+      'MICROALBUMINÚRIA AMOSTRA ISOLADA',
+      'APO B',
+      'LPA'
+    ] },
     { id: 'consulta-m', nome: 'Consulta (masculino)', cab: '', fixo: '', hd: false, hdPadrao: '', semNome: true, corpo: null },
     { id: 'consulta-f', nome: 'Consulta (feminino)', cab: '', fixo: '', hd: false, hdPadrao: '', semNome: true, corpo: null },
     { id: 'atendimento', nome: 'Texto livre', cab: '', fixo: '', hd: false, hdPadrao: '' }
@@ -86,7 +108,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 
   // Novos modelos: acrescente o tipo em TIPOS e o id na aba desejada.
   var ABAS = [
-    { id: 'exames', nome: 'Exames', tipos: ['polissonografia','mapa','holter','eco','carotidas','ergometrico','mmii','abdome','labs'] },
+    { id: 'exames', nome: 'Exames', tipos: ['labs','eco','polissonografia','mapa','holter','carotidas','ergometrico','mmii','abdome'] },
     { id: 'atendimentos', nome: 'Atendimentos', tipos: ['consulta-m','consulta-f','atendimento'] },
     { id: 'receituarios', nome: 'Receituários', tipos: ['receita'] }
   ];
@@ -164,7 +186,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     if (t.cab) {
       p.push(t.cab);
       if (t.fixo) p.push(t.fixo);
-      else p.push('');
+      else if (!(t.corpo && t.corpo.length)) p.push('');
       if (t.hd) {
         p.push('');
         p.push(t.hdPadrao ? 'HD: ' + t.hdPadrao : 'HD: ');
