@@ -210,6 +210,18 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     }
     return '';
   }
+  function aplicarNome(par, nome) {
+    var i, m, out = (par || []).slice();
+    nome = up(nome || '').replace(/^\s+|\s+$/g, '');
+    for (i = 0; i < out.length; i++) {
+      m = /^NOME\s*:/.exec(String(out[i] || ''));
+      if (m) {
+        out[i] = nome ? 'NOME: ' + nome : 'NOME: ';
+        return out;
+      }
+    }
+    return out;
+  }
   function sanitizarNomeArquivo(s) {
     s = String(s == null ? '' : s).toUpperCase().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
     s = s.replace(/[. ]+$/g, '');
@@ -444,7 +456,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     return zip(files);
   }
 
-  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
+  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -453,7 +465,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
 (function(){
   var R=Receituario,$=function(i){return document.getElementById(i)},ed=$('editor'),travado=false;
 
-  var abaAtual='exames', tipoAtual=null, folhas={};
+  var abaAtual='exames', tipoAtual=null, folhas={}, nomeSessao='';
   var tipoPorAba={}; R.ABAS.forEach(function(a){tipoPorAba[a.id]=a.tipos[0];});
 
   R.ABAS.forEach(function(a){
@@ -477,13 +489,26 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     while(p.length&&p[p.length-1]==='')p.pop();
     return p;
   }
-  function salvarFolha(){ if(tipoAtual) folhas[tipoAtual]=folhaSemData(); }
+  function sincronizarNomeSessao(){
+    var t=R.tipo($('tipo').value);
+    if(!t||t.semNome) return;
+    var n=R.nomeDoPaciente(folhaSemData());
+    if(n===nomeSessao) return;
+    nomeSessao=n;
+    Object.keys(folhas).forEach(function(id){
+      if(R.tipo(id).semNome) return;
+      if(folhas[id]&&folhas[id].length) folhas[id]=R.aplicarNome(folhas[id], nomeSessao);
+    });
+  }
+  function salvarFolha(){ if(tipoAtual) folhas[tipoAtual]=folhaSemData(); sincronizarNomeSessao(); }
   function mostrarFolha(id, resetar){
     tipoAtual=id; tipoPorAba[abaAtual]=id;
     $('page').classList.toggle('exame', R.dataNoRodape(id));
     $('page').classList.toggle('sem-data', !R.temData(id));
     $('data').textContent=R.temData(id)?R.dataHoje():'';
-    preencher((!resetar&&folhas[id]&&folhas[id].length)?folhas[id]:R.estrutura(id));
+    var par=(!resetar&&folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
+    if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
+    preencher(par);
     focarDepoisDeNome();
   }
   function irParaAba(id){
@@ -574,6 +599,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     aplicarLPa();
     aplicarEspacos();
     travado=false;
+    sincronizarNomeSessao();
   }
   function carregarTipo(){ mostrarFolha($('tipo').value,true); }
   function normalizar(){
@@ -605,6 +631,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     aplicarEspacos();
     if(c)restaurarCursor(c);
     travado=false;
+    sincronizarNomeSessao();
   }
   function colarTexto(t){
     t=String(t||'').replace(/\r\n?/g,'\n').toUpperCase();
@@ -675,7 +702,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       var u=R.docx(ler(),ASSETS,{tipo:$('tipo').value}),s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
       return btoa(s);
     },
-    nomeArquivo:nomeDocx
+    nomeArquivo:nomeDocx,
+    nomeSessao:function(){return nomeSessao;}
   };
 
   marcarAba(); preencherSelect(); mostrarFolha($('tipo').value,false);
