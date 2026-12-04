@@ -661,7 +661,13 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     var novo=$('tipo').value; if(novo===tipoAtual)return;
     salvarFolha(); mostrarFolha(novo,false);
   });
-  $('blimpar').addEventListener('click',function(){ delete folhas[tipoAtual]; mostrarFolha(tipoAtual,true); msg('Folha limpa.'); });
+  function limparTudo(){
+    nomeSessao='';
+    folhas={};
+    mostrarFolha(tipoAtual,true);
+    msg('Folha limpa.');
+  }
+  $('blimpar').addEventListener('click',limparTudo);
   $('bcopy').addEventListener('click',function(){
     var par=ler(),opts={tipo:$('tipo').value},h=R.htmlRico(par,opts);
     function fb(){var d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px';d.innerHTML=h;document.body.appendChild(d);var r=document.createRange();r.selectNodeContents(d);var s=getSelection();s.removeAllRanges();s.addRange(r);var ok=document.execCommand('copy');s.removeAllRanges();d.remove();msg(ok?'Copiado. Cole no Word.':'Não foi possível copiar.');}
@@ -703,7 +709,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       return btoa(s);
     },
     nomeArquivo:nomeDocx,
-    nomeSessao:function(){return nomeSessao;}
+    nomeSessao:function(){return nomeSessao;},
+    limpar:limparTudo
   };
 
   marcarAba(); preencherSelect(); mostrarFolha($('tipo').value,false);
