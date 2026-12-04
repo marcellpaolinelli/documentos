@@ -1,6 +1,7 @@
 # Documentos
 
-Site de arquivo único, sem servidor: tudo roda no navegador e nada é enviado a outro lugar.
+Tudo roda no navegador e nada é enviado a outro lugar. Depois de aberto uma vez com internet, também funciona sem conexão; com internet, o site busca sempre a versão mais nova. Dá para instalar como aplicativo.
+
 
 Abas **Exames**, **Atendimentos** e **Receituários**. Escolha o tipo, escreva direto na folha A4 com o timbre da Prefeitura de Congonhal. O texto vira maiúsculas na hora (Calibri 11). Dá para copiar com formatação (para colar no Word), baixar um `.docx` ou imprimir (botão **Imprimir** ou Ctrl+P), só a folha.
 
