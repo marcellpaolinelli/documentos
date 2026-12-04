@@ -40,7 +40,20 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 .page.exame{height:297mm;min-height:297mm}
 .page.exame #data{position:absolute;left:15.01mm;right:14.98mm;bottom:22.51mm;margin:0}
 .page.exame #editor{padding-bottom:20pt}
+.page.sem-data #data{display:none}
 @media(max-width:900px){.bar .acoes{margin-left:0}.bar select{min-width:160px;flex:1}.abas{width:100%;order:2}}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{margin:0;padding:0;background:#fff!important;color:#000}
+  .bar,.stage{background:transparent}
+  .bar,#msg{display:none!important}
+  .stage{display:block;padding:0;margin:0}
+  .page{width:210mm;min-height:297mm;margin:0;box-shadow:none;background:#fff;overflow:hidden}
+  .page.exame{height:297mm;min-height:297mm}
+  #editor,#editor p{caret-color:transparent;outline:none}
+  #editor p,#data{font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-transform:uppercase;color:#000}
+  .hdr,.l1,.l2,.ln,.page{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -56,6 +69,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     <button type="button" class="sec" id="blimpar">Limpar</button>
     <button type="button" class="sec" id="bcopy">Copiar</button>
     <button type="button" class="pri" id="bdocx">Baixar Word (.docx)</button>
+    <button type="button" class="pri" id="bprint" title="Ctrl+P">Imprimir</button>
   </div>
 </header>
 <div class="stage">
@@ -159,6 +173,12 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
   function dataNoRodape(tipoId) {
     return !!(tipoId && abaDoTipo(tipoId).id === 'exames');
   }
+  function temData(tipoId) {
+    return !(tipoId && abaDoTipo(tipoId).id === 'atendimentos');
+  }
+  function aposCadaLinha(tipoId) {
+    return !!(tipoId && abaDoTipo(tipoId).id === 'receituarios');
+  }
   function optsRodape(opts) {
     opts = opts || {};
     return !!(opts.dataRodape || (opts.tipo && dataNoRodape(opts.tipo)));
@@ -238,8 +258,10 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
       lim.forEach(function (l) { p.push(l); });
     }
     if (hdTexto) { p.push(''); p.push(/^HD\s*:/.test(hdTexto) ? hdTexto : 'HD: ' + hdTexto); }
-    p.push('');
-    p.push(o.data || dataHoje());
+    if (temData(o.tipo)) {
+      p.push('');
+      p.push(o.data || dataHoje());
+    }
     return p;
   }
 
@@ -247,13 +269,21 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 
   function ehData(l) { return /^\d{2}\/\d{2}\/\d{4}$/.test(l); }
 
-  // 0 dentro do bloco (linha seguida de outra com texto); 160 (8 pt) na última linha do bloco ou antes de linha em branco.
-  function espacos(par) {
+  // Receita: 8 pt depois de cada linha. Exames e atendimentos: 0 dentro do bloco, 160 só no fim.
+  function espacos(par, opts) {
+    var cada = !!(opts && (opts.aposCadaLinha || (opts.tipo && aposCadaLinha(opts.tipo))));
     return par.map(function (l, i) {
       if (l === '') return 0;
+      if (cada) return 160;
       var prox = i < par.length - 1 ? par[i + 1] : '';
       return prox !== '' ? 0 : 160;
     });
+  }
+  function parDoTipo(par, opts) {
+    if (opts && opts.tipo && !temData(opts.tipo)) {
+      return par.filter(function (l) { return !ehData(l); });
+    }
+    return par;
   }
 
   function paraHtml(l, i, sp, rodape) {
@@ -266,8 +296,9 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     return '<p style="margin:' + m + ';font-family:Calibri,sans-serif;font-size:11pt;line-height:normal;text-align:left;text-transform:uppercase">' + (l === '' ? '&nbsp;' : esc(l)) + '</p>';
   }
   function htmlRico(par, opts) {
+    par = parDoTipo(par, opts);
     var rodape = optsRodape(opts), partes = rodape ? corpoSemData(par) : { corpo: par, data: '' };
-    var use = partes.corpo, sp = espacos(use);
+    var use = partes.corpo, sp = espacos(use, opts);
     var h = '<div style="font-family:Calibri,sans-serif;font-size:11pt">';
     if (rodape) {
       h += '<table style="width:100%;height:220mm;border:none;border-collapse:collapse" width="100%"><tr><td style="vertical-align:top">';
@@ -286,8 +317,9 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
       (data ? '<w:r><w:t xml:space="preserve">' + esc(data) + '</w:t></w:r>' : '') + '</w:p></w:ftr>';
   }
   function documentXml(par, opts) {
+    par = parDoTipo(par, opts);
     var rodape = optsRodape(opts), partes = rodape ? corpoSemData(par) : { corpo: par, data: '' };
-    var use = rodape ? partes.corpo : par, sp = espacos(use);
+    var use = rodape ? partes.corpo : par, sp = espacos(use, opts);
     var b = use.map(function (l, i) {
       var antes = i === 0 ? ESPACO_APOS_TIMBRE : 0;
       if (!rodape && ehData(l)) antes += ESPACO_ANTES_DATA;
@@ -364,7 +396,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     return zip(files);
   }
 
-  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
+  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -401,7 +433,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
   function mostrarFolha(id, resetar){
     tipoAtual=id; tipoPorAba[abaAtual]=id;
     $('page').classList.toggle('exame', R.dataNoRodape(id));
-    $('data').textContent=R.dataHoje();
+    $('page').classList.toggle('sem-data', !R.temData(id));
+    $('data').textContent=R.temData(id)?R.dataHoje():'';
     preencher((!resetar&&folhas[id]&&folhas[id].length)?folhas[id]:R.estrutura(id));
     focarDepoisDeNome();
   }
@@ -422,14 +455,16 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     // normalizar maiúsculas na leitura
     p=p.map(function(l){return String(l).toUpperCase();});
     while(p.length&&p[p.length-1]==='')p.pop();
-    p.push('');
-    p.push($('data').textContent);
+    if(R.temData($('tipo').value)){
+      p.push('');
+      p.push($('data').textContent);
+    }
     return p;
   }
   function aplicarEspacos(){
     var linhas=[],ps=ed.querySelectorAll('p');
     [].forEach.call(ps,function(el){linhas.push(textoPara(el));});
-    var sp=R.espacos(linhas);
+    var sp=R.espacos(linhas,{tipo:$('tipo').value});
     [].forEach.call(ps,function(el,i){el.className=sp[i]?'bloco':'';});
   }
   function salvarCursor(){
@@ -547,6 +582,11 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     document.body.appendChild(a);a.click();a.remove();
     msg('Arquivo gerado.');
   });
+  window.addEventListener('beforeprint',function(){
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    var s=getSelection();if(s&&s.removeAllRanges)s.removeAllRanges();
+  });
+  $('bprint').addEventListener('click',function(){ window.print(); });
 
   window.ReceituarioUI={
     ler:ler,
