@@ -35,6 +35,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 .hdr .ln{position:absolute;left:14.9mm;top:34.5mm;width:181.5mm;height:.26mm;background:#a0a0a0}
 #editor{outline:none;padding-top:calc(6mm + 18pt);min-height:48mm;caret-color:#1c2421}
 #editor p,#data{margin:0;line-height:1;text-transform:uppercase;min-height:1em;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-align:left}
+#editor .lpa,#data .lpa{text-transform:none}
 #editor p.bloco{margin:0 0 8pt}
 #data{margin:72pt 0 0;user-select:none;-webkit-user-select:none}
 .page.exame{height:297mm;min-height:297mm}
@@ -52,6 +53,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
   .page.exame{height:297mm;min-height:297mm}
   #editor,#editor p{caret-color:transparent;outline:none}
   #editor p,#data{font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-transform:uppercase;color:#000}
+  #editor .lpa,#data .lpa{text-transform:none}
   .hdr,.l1,.l2,.ln,.page{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -103,17 +105,18 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
       'TRIGLICÉRIDES',
       '25 (OH) VITAMINA D',
       'VITAMINA B12',
+      '',
       'PCR ULTRASSENSÍVEL',
       'TGO, TGP',
       'FERRO, FERRITINA',
+      'ALDOSTERONA, RENINA',
       'CPK',
       'BNP',
       'PSA TOTAL E LIVRE',
       'DIGOXINEMIA',
-      'RELAÇÃO ALDOSTERONA/RENINA',
-      'MICROALBUMINÚRIA AMOSTRA ISOLADA',
+      'RELAÇÃO ALBUMINA/CREATININA URINÁRIA',
       'APO B',
-      'LPA'
+      'LPa'
     ] },
     { id: 'consulta-m', nome: 'Consulta (masculino)', cab: '', fixo: '', hd: false, hdPadrao: '', semNome: true, corpo: null },
     { id: 'consulta-f', nome: 'Consulta (feminino)', cab: '', fixo: '', hd: false, hdPadrao: '', semNome: true, corpo: null },
@@ -153,7 +156,26 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     }
   })();
 
-  function up(s) { return String(s == null ? '' : s).toUpperCase(); }
+  function formaLPa(s) {
+    return String(s == null ? '' : s).replace(/\bLPA\b/g, 'LPa');
+  }
+  function up(s) { return formaLPa(String(s == null ? '' : s).toUpperCase()); }
+  function htmlComLPa(s) {
+    return esc(s).replace(/\bLPa\b/g, '<span style="text-transform:none">LPa</span>');
+  }
+  function runsDeTexto(l) {
+    if (!l) return '';
+    var s = up(l), re = /\bLPa\b/g, last = 0, m, out = '';
+    if (!re.test(s)) return '<w:r><w:t xml:space="preserve">' + esc(s) + '</w:t></w:r>';
+    re.lastIndex = 0;
+    while ((m = re.exec(s))) {
+      if (m.index > last) out += '<w:r><w:t xml:space="preserve">' + esc(s.slice(last, m.index)) + '</w:t></w:r>';
+      out += '<w:r><w:t>LP</w:t></w:r><w:r><w:rPr><w:caps w:val="false"/></w:rPr><w:t>a</w:t></w:r>';
+      last = m.index + 3;
+    }
+    if (last < s.length) out += '<w:r><w:t xml:space="preserve">' + esc(s.slice(last)) + '</w:t></w:r>';
+    return out;
+  }
   function dataHoje(d) {
     d = d || new Date();
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -319,7 +341,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     if (top && sp[i]) m = top + 'pt 0 8pt 0';
     else if (top) m = top + 'pt 0 0 0';
     else m = sp[i] ? '0 0 8pt 0' : '0';
-    return '<p style="margin:' + m + ';font-family:Calibri,sans-serif;font-size:11pt;line-height:normal;text-align:left;text-transform:uppercase">' + (l === '' ? '&nbsp;' : esc(l)) + '</p>';
+    return '<p style="margin:' + m + ';font-family:Calibri,sans-serif;font-size:11pt;line-height:normal;text-align:left;text-transform:uppercase">' + (l === '' ? '&nbsp;' : htmlComLPa(up(l))) + '</p>';
   }
   function htmlRico(par, opts) {
     par = parDoTipo(par, opts);
@@ -350,7 +372,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
       var antes = i === 0 ? ESPACO_APOS_TIMBRE : 0;
       if (!rodape && ehData(l)) antes += ESPACO_ANTES_DATA;
       return '<w:p><w:pPr><w:pStyle w:val="RECEITA"/><w:spacing w:before="' + antes + '" w:after="' + sp[i] + '"/></w:pPr>' +
-        (l === '' ? '' : '<w:r><w:t xml:space="preserve">' + esc(l) + '</w:t></w:r>') + '</w:p>';
+        (l === '' ? '' : runsDeTexto(l)) + '</w:p>';
     }).join('');
     var sect = rodape
       ? '<w:headerReference w:type="default" r:id="rId6"/><w:headerReference w:type="first" r:id="rId6"/><w:footerReference w:type="first" r:id="rId7"/>' +
@@ -422,7 +444,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     return zip(files);
   }
 
-  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
+  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -479,13 +501,31 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     var p=[];
     [].forEach.call(ed.querySelectorAll('p'),function(el){p.push(textoPara(el));});
     // normalizar maiúsculas na leitura
-    p=p.map(function(l){return String(l).toUpperCase();});
+    p=p.map(function(l){return R.up(l);});
     while(p.length&&p[p.length-1]==='')p.pop();
     if(R.temData($('tipo').value)){
       p.push('');
       p.push($('data').textContent);
     }
     return p;
+  }
+  function aplicarLPa(){
+    [].forEach.call(ed.querySelectorAll('span.lpa'),function(el){
+      el.parentNode.replaceChild(document.createTextNode(el.textContent),el);
+    });
+    [].forEach.call(ed.querySelectorAll('p'),function(p){
+      var raw=(p.textContent||'').replace(/\u00a0/g,' ');
+      if(!/\bLPA\b/i.test(raw)) return;
+      var s=R.up(raw), re=/\bLPa\b/g, last=0, m;
+      p.innerHTML='';
+      while((m=re.exec(s))){
+        if(m.index>last) p.appendChild(document.createTextNode(s.slice(last,m.index)));
+        var sp=document.createElement('span');sp.className='lpa';sp.textContent='LPa';
+        p.appendChild(sp);
+        last=m.index+3;
+      }
+      if(last<s.length) p.appendChild(document.createTextNode(s.slice(last)));
+    });
   }
   function aplicarEspacos(){
     var linhas=[],ps=ed.querySelectorAll('p');
@@ -531,6 +571,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       else p.textContent=l;
       ed.appendChild(p);
     });
+    aplicarLPa();
     aplicarEspacos();
     travado=false;
   }
@@ -560,6 +601,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       if(u!==n.nodeValue)n.nodeValue=u;
     }
     if(!ed.querySelector('p')){var p=document.createElement('p');p.appendChild(document.createElement('br'));ed.appendChild(p);}
+    aplicarLPa();
     aplicarEspacos();
     if(c)restaurarCursor(c);
     travado=false;
