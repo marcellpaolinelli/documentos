@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Receituário</title>
+<title>Documentos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -58,7 +58,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 </head>
 <body>
 <header class="bar">
-  <h1 title="Nada sai do seu navegador">Receituário</h1>
+  <h1 title="Nada sai do seu navegador">Documentos</h1>
   <nav class="abas" id="abas" role="tablist" aria-label="Seções"></nav>
   <div class="tipo-wrap" id="tipo-wrap">
     <label for="tipo">Tipo</label>
@@ -178,6 +178,32 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
   }
   function aposCadaLinha(tipoId) {
     return !!(tipoId && abaDoTipo(tipoId).id === 'receituarios');
+  }
+  var MAX_NOME_ARQUIVO = 120;
+  function nomeDoPaciente(par) {
+    var i, m, linhas = par || [];
+    for (i = 0; i < linhas.length; i++) {
+      m = /^NOME\s*:\s*(.*)$/.exec(String(linhas[i] || '').replace(/\s+$/, ''));
+      if (m) return m[1].replace(/^\s+|\s+$/g, '');
+    }
+    return '';
+  }
+  function sanitizarNomeArquivo(s) {
+    s = String(s == null ? '' : s).toUpperCase().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    s = s.replace(/[. ]+$/g, '');
+    if (s.length > MAX_NOME_ARQUIVO) s = s.slice(0, MAX_NOME_ARQUIVO).replace(/\s+$/g, '').replace(/[. ]+$/g, '');
+    return s;
+  }
+  function nomePadraoArquivo(tipoId, data) {
+    return String(tipoId || 'receita') + '-' + String(data || dataHoje()).replace(/\//g, '-') + '.docx';
+  }
+  function nomeArquivo(par, tipoId, data) {
+    var padrao = nomePadraoArquivo(tipoId, data), nome;
+    if (tipoId && abaDoTipo(tipoId).id === 'receituarios') {
+      nome = sanitizarNomeArquivo(nomeDoPaciente(par));
+      if (nome) return nome + '.docx';
+    }
+    return padrao;
   }
   function optsRodape(opts) {
     opts = opts || {};
@@ -396,7 +422,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     return zip(files);
   }
 
-  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
+  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, estrutura: estrutura, montar: montar, espacos: espacos, htmlRico: htmlRico, docx: docx, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -574,11 +600,14 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([par.join('\n')],{type:'text/plain'})})]).then(function(){msg('Copiado. Cole no Word.');},fb);
     }else fb();
   });
+  function nomeDocx(){
+    return R.nomeArquivo(ler(),$('tipo').value,$('data').textContent||R.dataHoje());
+  }
   $('bdocx').addEventListener('click',function(){
     var par=ler(),opts={tipo:$('tipo').value},u=R.docx(par,ASSETS,opts);
     var a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
-    a.download=$('tipo').value+'-'+R.dataHoje().replace(/\//g,'-')+'.docx';
+    a.download=nomeDocx();
     document.body.appendChild(a);a.click();a.remove();
     msg('Arquivo gerado.');
   });
@@ -603,7 +632,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     docxB64:function(){
       var u=R.docx(ler(),ASSETS,{tipo:$('tipo').value}),s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
       return btoa(s);
-    }
+    },
+    nomeArquivo:nomeDocx
   };
 
   marcarAba(); preencherSelect(); mostrarFolha($('tipo').value,false);
