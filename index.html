@@ -851,6 +851,19 @@ body.pilha-ativa #page{display:none}
       if (mq2) { q2 = qtdL(mq2[1]); resto = tirarL(resto, mq2); if (q2 == null) return null; }
       return { resto: resto, pos: posDeVezesL(parseInt(m[1], 10), q2), periodo: 'DIA', q: q2, forma: null };
     }
+    // 6) t112: horário solto no fim, sem barra e sem "cp" (CLONAZEPAM 2MG NOITE, X 10MG MANHÃ, À NOITE, PELA MANHÃ, AO DEITAR, ALMOÇO)
+    m = /\s(?:(?:ÀS|AS|À|A|PELA|PELO|AO|NO|NA|DE|APÓS|APOS)\s+(?:O\s+|A\s+)?)?(NOITE|MANH[ÃA]|DEITAR|DORMIR|ALMO[ÇC]O|JANTAR|TARDE)\s*$/i.exec(t);
+    if (m) {
+      var pre = m[1].toUpperCase();
+      var hora = /^(NOITE|DEITAR|DORMIR|JANTAR)$/.test(pre) ? 'NOITE' : /^MANH/.test(pre) ? 'MANHÃ' : 'ALMOÇO';
+      resto = t.slice(0, m.index).replace(/\s+/g, ' ').trim();
+      var qq = 1;
+      var mq3 = reQ.exec(resto);
+      if (mq3) { qq = qtdL(mq3[1]); resto = tirarL(resto, mq3); if (qq == null) return null; }
+      if (/[A-ZÀ-Ú]/i.test(resto)) {
+        return { resto: resto, pos: hora === 'NOITE' ? [0, 0, qq] : hora === 'MANHÃ' ? [qq, 0, 0] : [0, qq, 0], periodo: hora, q: qq, forma: null };
+      }
+    }
     return null;
     function fim(resto0, per, qtd, vezes, forma0) {
       per = per.toUpperCase();
@@ -1102,9 +1115,15 @@ body.pilha-ativa #page{display:none}
       if (atual.length) blocos.push(atual.slice());
       atual = [];
     }
-    linhas.forEach(function (linha) {
+    linhas.forEach(function (linha, idx) {
       var t = linha.trim();
-      if (!t) { flush(); return; }
+      if (!t) {
+        // t112: linha em branco entre o nome e a posologia escrita ("-D-PREV 7000" ⏎⏎ "TOMAR ...") não separa o bloco
+        var prox = '';
+        for (var k = idx + 1; k < linhas.length; k++) if (linhas[k].trim()) { prox = linhas[k].trim(); break; }
+        if (atual.length && /^[-–—•*]/.test(atual[0]) && /^(?:TOMAR|APLICAR|INALAR)\b/i.test(prox) && !atual.some(function (x) { return /\b(?:TOMAR|APLICAR|INALAR)\b/i.test(x); })) return;
+        flush(); return;
+      }
       if (ehCabecalho(t, dict)) return;
       if (RE_CAB_LIVRE.test(t)) return;
       if (/^[-–—•*]/.test(t) && atual.length) flush();
@@ -1174,12 +1193,12 @@ body.pilha-ativa #page{display:none}
       return itI;
     }
     var mp = /^TOMAR\s+(\d+)\s+(COMPRIMIDOS?|C[ÁA]PSULAS?)\s+UMA\s+VEZ\s+POR\s+(SEMANA|M[ÊE]S)\s*$/i.exec(poso);
-    if (mp && /M[ÊE]S/i.test(mp[3])) {
+    if (mp) {
       var qn = parseInt(mp[1], 10);
       var unp = /^C[ÁA]/i.test(mp[2]) ? (qn > 1 ? 'CÁPSULAS' : 'CÁPSULA') : (qn > 1 ? 'COMPRIMIDOS' : 'COMPRIMIDO');
       var nomeM = nomeLimpoL(nomeL, dict) || upper(nomeL);
       var itM = item(uteis.join('\n'), nomeM, 'ok', [], { posologia: poso });
-      itM.numerica = nomeM + ' ' + qn + ' ' + unp + ' 1X/MÊS';
+      itM.numerica = nomeM + ' ' + qn + ' ' + unp + ' ' + (/^SEM/i.test(mp[3]) ? '1X/SEMANA' : '1X/MÊS');
       return itM;
     }
     // bloco já escrito só com nome e dose ("-AAS 100MG")
@@ -1197,6 +1216,15 @@ body.pilha-ativa #page{display:none}
   function interpretarBlocoTexto(bloco, dict) {
     var rev = reversoLivreL(bloco, dict);
     if (rev) return rev;
+    // t112: linha livre com posologia abreviada ou horário solto (CLONAZEPAM 2MG NOITE) no meio de um texto escrito
+    var uteisL = bloco.filter(Boolean);
+    if (uteisL.length === 1 && !/\b(?:TOMAR|APLICAR|INALAR)\b/i.test(uteisL[0])) {
+      var livreL = interpretarLivreL(uteisL[0].trim(), dict);
+      if (livreL && (livreL.codigo != null || livreL.numerica || livreL.inalatorio)) {
+        if (!livreL.numerica && livreL.codigo) livreL.numerica = livreL.nome + ' ' + livreL.codigo;
+        return livreL;
+      }
+    }
     var partes = dividirBloco(bloco);
     if (!partes) return null;
     var limpo = limparNome(partes.nome, dict);
@@ -1787,6 +1815,19 @@ body.pilha-ativa #page{display:none}
       if (mq2) { q2 = qtd(mq2[1]); resto = tirar(resto, mq2); if (q2 == null) return null; }
       return { resto: resto, pos: posDeVezes(parseInt(m[1], 10), q2), periodo: 'DIA', q: q2, forma: null };
     }
+    // 6) t112: horário solto no fim, sem barra e sem "cp" (CLONAZEPAM 2MG NOITE, X 10MG MANHÃ, À NOITE, PELA MANHÃ, AO DEITAR, ALMOÇO)
+    m = /\s(?:(?:ÀS|AS|À|A|PELA|PELO|AO|NO|NA|DE|APÓS|APOS)\s+(?:O\s+|A\s+)?)?(NOITE|MANH[ÃA]|DEITAR|DORMIR|ALMO[ÇC]O|JANTAR|TARDE)\s*$/i.exec(t);
+    if (m) {
+      var pre = m[1].toUpperCase();
+      var hora = /^(NOITE|DEITAR|DORMIR|JANTAR)$/.test(pre) ? 'NOITE' : /^MANH/.test(pre) ? 'MANHÃ' : 'ALMOÇO';
+      resto = t.slice(0, m.index).replace(/\s+/g, ' ').trim();
+      var qq = 1;
+      var mq3 = reQ.exec(resto);
+      if (mq3) { qq = qtd(mq3[1]); resto = tirar(resto, mq3); if (qq == null) return null; }
+      if (/[A-ZÀ-Ú]/i.test(resto)) {
+        return { resto: resto, pos: hora === 'NOITE' ? [0, 0, qq] : hora === 'MANHÃ' ? [qq, 0, 0] : [0, qq, 0], periodo: hora, q: qq, forma: null };
+      }
+    }
     return null;
     function fim(resto0, per, qtd, vezes, forma0) {
       per = per.toUpperCase();
@@ -2007,6 +2048,10 @@ body.pilha-ativa #page{display:none}
       out.push(nova === 'inal' ? HEAD_INAL : HEAD_ORAL, '');
       secaoAtual = nova;
     }
+    function escritoAntes(i) {
+      for (var k = ini; k < i; k++) if (blocoEscritoEm(linhas, k)) return true;
+      return false;
+    }
     for (i = ini; i < linhas.length; i++) {
       var l = linhas[i], it = cls.num[i];
       if (RE_CAB.test(l.trim())) {
@@ -2026,7 +2071,8 @@ body.pilha-ativa #page{display:none}
       memorizarUm(memoria, it, linhaNum(it));
       if (it.regra === 'insulina') { insulinas.push(it); continue; }
       if (it.inalatorio) trocarSecao('inal');
-      else if (!temCab || secaoAtual === 'inal') { trocarSecao('oral'); temCab = true; }
+      else if ((!temCab && !escritoAntes(i)) || secaoAtual === 'inal') { trocarSecao('oral'); temCab = true; }
+      else if (!temCab) { temCab = true; secaoAtual = 'oral'; } // t112: folha já escrita sem cabeçalho (blocos "-NOME / TOMAR ...") não ganha cabeçalho no meio
       if (out.length && !vazia(out[out.length - 1])) out.push('');
       bloco(it).forEach(function (x) { out.push(x); });
       precisaBranco = true;
@@ -3245,6 +3291,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       // lista já usada: escolher no TIPO marca esse item na lista e o mostra na tela
       salvarFolha();
       selecionados[novo]=true;
+      marcarRecente(novo);
       mostrarFolha(novo,false);
       montarChecklist(); aoMudarChecklist();
       return;
@@ -3255,7 +3302,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     nomeSessao='';
     folhas={};
     memoriaPosologia={};
-    selecionados={};
+    selecionados={}; ordemMarcacao={};
     medsOff={}; medsGuardados={}; pilhaTocada={};
     montarChecklist();
     desfazerPilha();
@@ -3468,14 +3515,17 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     tiposExames().forEach(function(tp){
       var lb=document.createElement('label');
       var cb=document.createElement('input'); cb.type='checkbox'; cb.value=tp.id; cb.checked=!!selecionados[tp.id];
-      cb.addEventListener('change',function(){ selecionados[tp.id]=cb.checked; atualizarTodos(); aoMudarChecklist(); });
+      cb.addEventListener('change',function(){ selecionados[tp.id]=cb.checked; if(cb.checked) marcarRecente(tp.id); atualizarTodos(); aoMudarChecklist(); });
       // t106: clicar no nome marca o item (se ainda não estiver) e leva a tela até ele; não desmarca (desmarcar é pelo checkbox)
       var sp=document.createElement('span'); sp.className='nome-item'; sp.textContent=tp.nome;
       lb.addEventListener('click',function(ev){
         if(ev.target===cb) return; // checkbox continua marcando/desmarcando
         ev.preventDefault();
-        if(!selecionados[tp.id]){ selecionados[tp.id]=true; cb.checked=true; atualizarTodos(); aoMudarChecklist(); }
-        mostrarNaTela(tp.id);
+        // t113: clicar no nome leva o item para o topo (mesmo se já estava marcado) e a tela rola até o topo
+        if(!selecionados[tp.id]){ selecionados[tp.id]=true; cb.checked=true; }
+        marcarRecente(tp.id);
+        atualizarTodos(); aoMudarChecklist();
+        window.scrollTo({top:0,behavior:'smooth'});
       });
       lb.appendChild(cb); lb.appendChild(sp);
       box.appendChild(lb);
@@ -3491,6 +3541,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
   $('chk-todos').addEventListener('change',function(){
     var v=this.checked;
     tiposExames().forEach(function(tp){ selecionados[tp.id]=v; });
+    ordemMarcacao[abaAtual]=[]; // t113: "Todos" mantém a ordem padrão da lista
     montarChecklist();
     aoMudarChecklist();
   });
@@ -3503,8 +3554,18 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     if(R.temData(id)){ par.push(''); par.push($('data').textContent||R.dataHoje()); }
     return par;
   }
+  // t113: ordem de exibição = do último marcado para o mais antigo. "Todos" volta à ordem padrão da lista.
+  var ordemMarcacao = {}; // aba -> [ids] do mais recente para o mais antigo
+  function marcarRecente(id){
+    var l=(ordemMarcacao[abaAtual]||[]).filter(function(x){return x!==id;});
+    l.unshift(id);
+    ordemMarcacao[abaAtual]=l;
+  }
   function examesSelecionados(){
-    return tiposExames().map(function(x){return x.id;}).filter(function(id){return selecionados[id];});
+    var padrao=tiposExames().map(function(x){return x.id;}).filter(function(id){return selecionados[id];});
+    var rec=(ordemMarcacao[abaAtual]||[]).filter(function(id){return padrao.indexOf(id)!==-1;});
+    padrao.forEach(function(id){ if(rec.indexOf(id)===-1) rec.push(id); });
+    return rec;
   }
   /* ---------- medicamentos da prescrição oral (ligar/desligar) ---------- */
   // Cada medicamento é um bloco: a linha "-MEDICAMENTO..." e as linhas seguintes até o próximo
@@ -3789,7 +3850,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       var a=R.abaDoTipo(id);
       if(a.id!==abaAtual){salvarFolha();abaAtual=a.id;marcarAba();preencherSelect();}
       $('tipo').value=id; mostrarFolha(id,true);
-      if(abaChecklist() && pilhaTocada[abaAtual] && !selecionados[id]){ selecionados[id]=true; montarChecklist(); }
+      if(abaChecklist() && pilhaTocada[abaAtual] && !selecionados[id]){ selecionados[id]=true; marcarRecente(id); montarChecklist(); }
       atualizarPilhaAba();
     },
     colar:colarTexto,
