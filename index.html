@@ -57,9 +57,11 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 @media print{
   @page{size:A4;margin:0}
   .checklist{display:none!important}
-  body.imprimindo-varios .stage>.page{display:none!important}
+  body.imprimindo-varios .stage>.page,body.imprimindo-varios #pilha{display:none!important}
   body.imprimindo-varios #impressao{display:block!important}
   #impressao .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  body.pilha-ativa #pilha .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  body.pilha-ativa #pilha .page:last-child{break-after:auto;page-break-after:auto}
   #impressao .page:last-child{break-after:auto;page-break-after:auto}
   html,body{margin:0;padding:0;background:#fff!important;color:#000}
   .bar,.stage{background:transparent}
@@ -88,6 +90,22 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 .checklist button.pri{background:var(--g);color:#fff}
 .checklist button.sec{background:#eef4f1;color:var(--g)}
 .stage{gap:20px;align-items:flex-start}
+#pilha{display:none;flex-direction:column;gap:24px}
+body.pilha-ativa #pilha{display:flex}
+body.pilha-ativa #page{display:none}
+#pilha .editor-pilha{outline:none;padding-top:calc(6mm + 18pt);min-height:48mm;caret-color:#1c2421}
+#pilha .editor-pilha p{margin:0;line-height:1;text-transform:uppercase;min-height:1em;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-align:left}
+#pilha .editor-pilha p.bloco{margin:0 0 8pt}
+#pilha .editor-pilha p.centro{text-align:center}
+#pilha .editor-pilha .subw{text-decoration:underline}
+#pilha .editor-pilha p.dest{background:#ff0}
+#pilha .editor-pilha p.tabs{white-space:pre;tab-size:35.45pt;-moz-tab-size:35.45pt}
+#pilha .editor-pilha p.risco{line-height:1.15;margin-bottom:5pt}
+#pilha .editor-pilha .lpa{text-transform:none}
+#pilha .data-pilha{margin:72pt 0 0;text-transform:uppercase;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt}
+#pilha .page.exame .data-pilha{position:absolute;left:15.01mm;right:14.98mm;bottom:22.51mm;margin:0}
+#pilha .page.sem-data .data-pilha{display:none}
+#pilha .page.exame .editor-pilha{padding-bottom:20pt}
 .pasta{display:flex;align-items:center;gap:6px;font-size:12px}
 .pasta button{background:transparent;color:#fff;border:1px solid #ffffffaa;border-radius:6px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
 .pasta #pasta-nome{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
@@ -133,6 +151,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     <div id="editor" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texto do receituário"></div>
     <p id="data" contenteditable="false"></p>
   </div>
+  <div id="pilha" aria-label="Documentos selecionados"></div>
   <div id="impressao" aria-hidden="true"></div>
 </div>
 <script>(function () {
@@ -1598,7 +1617,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
       'APLICAR 1 DOSE POR SEMANA POR 4 SEMANAS',
       '', '', '', '', '', '', ''
     ]) },
-    { id: 'b12-injetavel', nome: 'B12 injetável (Bedoze)', cab: '', fixo: '', hd: false, hdPadrao: '', semData: true, dataNoCorpo: true, corpo: corpoPrescricao([
+    { id: 'b12-injetavel', nome: 'Vitamina B12 injetável', cab: '', fixo: '', hd: false, hdPadrao: '', semData: true, dataNoCorpo: true, corpo: corpoPrescricao([
       'USO INTRAMUSCULAR:',
       '',
       '-BEDOZE  5MG/ML',
@@ -1606,7 +1625,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
       'EM SEGUIDA APLICAR 1 AMPOLA, UMA VEZ POR MÊS, CONTÍNUO',
       '', '', '', ''
     ]) },
-    { id: 'vitd-b12-mg', nome: 'Vitamina D + B12 + Magnésio oral', cab: '', fixo: '', hd: false, hdPadrao: '', semData: true, dataNoCorpo: true, medicamentos: MED_ORAL, corpo: corpoPrescricao([
+    { id: 'vitd-b12-mg', nome: 'Vitamina D + B12 + Magnésio', cab: '', fixo: '', hd: false, hdPadrao: '', semData: true, dataNoCorpo: true, medicamentos: MED_ORAL, corpo: corpoPrescricao([
       'USO ORAL:',
       '',
       '-COLECALCIFEROL 7000 UI',
@@ -1760,7 +1779,7 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
     { id: 'exames', nome: 'Exames', tipos: ['labs','eco','carotidas','mapa','holter','abdome','ergometrico','polissonografia','mmii','controle-de-pa'] },
     { id: 'atendimentos', nome: 'Atendimentos', tipos: ['consulta-m','consulta-f','atendimento'] },
     { id: 'receituarios', nome: 'Receituários', tipos: ['receita'] },
-    { id: 'prescricoes', nome: 'Prescrições padrão', tipos: ['noripurum','b12-injetavel','vitd-b12-mg'] }
+    { id: 'prescricoes', nome: 'Prescrições padrão', tipos: ['vitd-b12-mg','b12-injetavel','noripurum'] }
   ];
   (function () {
     ABAS.forEach(function (a) { if (a.id === 'atendimentos') a.tipos = a.tipos.concat(['risco-cirurgico-f','risco-cirurgico-m']); });
@@ -2272,7 +2291,11 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       if(folhas[id]&&folhas[id].length) folhas[id]=R.aplicarNome(folhas[id], nomeSessao);
     });
   }
-  function salvarFolha(){ if(tipoAtual) folhas[tipoAtual]=folhaSemData(); sincronizarNomeSessao(); }
+  function salvarFolha(){
+    salvarPilha();
+    if(tipoAtual && !document.body.classList.contains('pilha-ativa')) folhas[tipoAtual]=folhaSemData();
+    sincronizarNomeSessao();
+  }
   function mostrarFolha(id, resetar){
     tipoAtual=id; tipoPorAba[abaAtual]=id;
     $('page').classList.toggle('exame', R.dataNoRodape(id));
@@ -2290,6 +2313,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     salvarFolha();
     abaAtual=id; marcarAba(); preencherSelect();
     mostrarFolha($('tipo').value,false);
+    atualizarPilhaAba();
   }
 
   function textoDoNo(n){
@@ -2515,6 +2539,14 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
 
     $('tipo').addEventListener('change',function(){
     var novo=$('tipo').value; if(novo===tipoAtual)return;
+    if(abaChecklist() && pilhaTocada[abaAtual]){
+      // lista já usada: escolher no TIPO marca esse item na lista e o mostra na tela
+      salvarFolha();
+      selecionados[novo]=true;
+      mostrarFolha(novo,false);
+      montarChecklist(); aoMudarChecklist();
+      return;
+    }
     salvarFolha(); mostrarFolha(novo,false);
   });
   function limparTudo(){
@@ -2522,11 +2554,190 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     folhas={};
     memoriaPosologia={};
     selecionados={};
-    medsOff={}; medsGuardados={};
+    medsOff={}; medsGuardados={}; pilhaTocada={};
     montarChecklist();
+    desfazerPilha();
     mostrarFolha(tipoAtual,true);
     msg('Folha limpa.');
   }
+
+
+  /* ---------- t101/t102: a lista à esquerda mostra os documentos marcados na tela principal ---------- */
+  // Na aba Exames e na aba Prescrições padrão, cada item marcado aparece na tela principal,
+  // um por página, na ordem padrão da lista. Com vários marcados aparecem todos em sequência.
+  var pilhaTocada = {};   // aba -> true depois que o usuário mexeu na lista (ou escolheu no TIPO)
+  var pilhaVazia = false; // tela principal em branco (lista mexida e nada marcado)
+  var pilhaIds = [];
+  function paginaVazia(){ return pilhaVazia; }
+  function lerEditor(root, tipoId, dataEl){
+    var p=[];
+    [].forEach.call(root.querySelectorAll('p'),function(el){p.push(textoPara(el));});
+    p=p.map(function(l){return R.up(l);});
+    while(p.length&&p[p.length-1]==='')p.pop();
+    if(R.temData(tipoId) && dataEl){ p.push(''); p.push(dataEl.textContent); }
+    return p;
+  }
+  function salvarPilha(){
+    if(!pilhaIds.length) return;
+    [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
+      var id=pg.dataset.tipo, e=pg.querySelector('.editor-pilha');
+      var p=lerEditor(e, id, null);
+      folhas[id]=p;
+    });
+    // nome do paciente: se mudou numa página, vale para as outras
+    var mudou=null;
+    [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
+      var id=pg.dataset.tipo; if(R.tipo(id).semNome) return;
+      var n=R.nomeDoPaciente(folhas[id]||[]);
+      if(n!==nomeSessao && mudou===null) mudou={n:n,id:id};
+    });
+    if(mudou){
+      nomeSessao=mudou.n;
+      [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
+        var id=pg.dataset.tipo; if(id===mudou.id || R.tipo(id).semNome) return;
+        var e=pg.querySelector('.editor-pilha'), c=cursorEm(e);
+        [].forEach.call(e.querySelectorAll('p'),function(p){
+          if(/^NOME\s*:/.test(p.textContent||'')){
+            var fmt=p.dataset.fmt||'';
+            var np=criarParagrafo(fmt+(nomeSessao?'NOME: '+R.up(nomeSessao):'NOME: '));
+            p.parentNode.replaceChild(np,p);
+          }
+        });
+        if(c)porCursorEm(e,c);
+      });
+      Object.keys(folhas).forEach(function(id){
+        if(id===mudou.id || R.tipo(id).semNome) return;
+        if(folhas[id]&&folhas[id].length) folhas[id]=R.aplicarNome(folhas[id], nomeSessao);
+      });
+    }
+  }
+  // posição do cursor dentro de um editor (índice do parágrafo + deslocamento em caracteres)
+  function cursorEm(root){
+    var sel=getSelection();if(!sel.rangeCount)return null;
+    var r=sel.getRangeAt(0),n=r.startContainer,p=n.nodeType===1&&n.tagName==='P'?n:(n.parentElement&&n.parentElement.closest?n.parentElement.closest('p'):null);
+    if(!p||!root.contains(p))return null;
+    var pre=document.createRange();pre.selectNodeContents(p);pre.setEnd(r.startContainer,r.startOffset);
+    return {i:[].indexOf.call(root.querySelectorAll('p'),p), o:pre.toString().length};
+  }
+  function porCursorEm(root,c){
+    if(!c)return;
+    var ps=root.querySelectorAll('p');if(!ps.length)return;
+    var p=ps[Math.min(Math.max(c.i,0),ps.length-1)], sel=getSelection(), walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT,null), n, acc=0;
+    while((n=walker.nextNode())){
+      var len=n.nodeValue.length;
+      if(acc+len>=c.o){var r=document.createRange();r.setStart(n,Math.max(0,c.o-acc));r.collapse(true);sel.removeAllRanges();sel.addRange(r);return;}
+      acc+=len;
+    }
+    var r2=document.createRange();r2.selectNodeContents(p);r2.collapse(false);sel.removeAllRanges();sel.addRange(r2);
+  }
+  function normalizarEm(root){
+    if(travado)return;
+    travado=true;
+    var c=cursorEm(root);
+    var filhos=[].slice.call(root.childNodes);
+    filhos.forEach(function(n){
+      if(n.nodeType===3){
+        if(!(n.nodeValue||'').replace(/\s/g,''))return;
+        var p=document.createElement('p');p.textContent=n.nodeValue;root.replaceChild(p,n);
+      }else if(n.nodeType===1&&n.tagName!=='P'){
+        var p=document.createElement('p'); p.innerHTML=n.innerHTML||''; root.replaceChild(p,n);
+      }
+    });
+    [].forEach.call(root.querySelectorAll('b,i,u,span:not(.subw),font,strong,em,a'),function(el){
+      var t=document.createTextNode(el.textContent);el.parentNode.replaceChild(t,el);
+    });
+    var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;
+    while((n=walker.nextNode())){
+      var u=n.nodeValue.toUpperCase().replace(/^(NOME:|HD:|SOLICITO:)(?=\S)/,'$1 ');
+      if(u!==n.nodeValue)n.nodeValue=u;
+    }
+    if(!root.querySelector('p')){var p=document.createElement('p');p.appendChild(document.createElement('br'));root.appendChild(p);}
+    var id=root.closest('.page').dataset.tipo, linhas=[];
+    [].forEach.call(root.querySelectorAll('p'),function(el){linhas.push(textoPara(el));});
+    aplicarEspacosEm(root, linhas, id);
+    aplicarLPaEm(root);
+    if(c)porCursorEm(root,c);
+    travado=false;
+  }
+  function criarPaginaPilha(id, branco){
+    var hdr=$('page').querySelector('.hdr');
+    var pg=document.createElement('div'); pg.className='page'+(R.dataNoRodape(id)?' exame':'')+(R.temData(id)?'':' sem-data');
+    pg.dataset.tipo=id;
+    pg.appendChild(hdr.cloneNode(true));
+    var e=document.createElement('div'); e.className='editor-pilha';
+    e.contentEditable=branco?'false':'true'; e.spellcheck=false; e.setAttribute('role','textbox');
+    e.setAttribute('aria-label', branco?'Folha em branco':R.tipo(id).nome);
+    var par=[], data='';
+    if(!branco){
+      par=(folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
+      if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
+      while(par.length&&par[par.length-1]==='')par.pop();
+      if(R.temData(id)){ data=$('data').textContent||R.dataHoje(); }
+    }
+    if(!par.length) par=[''];
+    par.forEach(function(l){ e.appendChild(criarParagrafo(l)); });
+    aplicarEspacosEm(e, par, id);
+    if(!branco){
+      e.addEventListener('input',function(){ normalizarEm(e); salvarPilha(); });
+      e.addEventListener('paste',function(ev){
+        ev.preventDefault();
+        var t=((ev.clipboardData&&ev.clipboardData.getData('text/plain'))||'').replace(/\r\n?/g,'\n').toUpperCase();
+        e.focus();
+        try{document.execCommand('insertText',false,t);}catch(err){}
+        normalizarEm(e);
+      });
+      e.addEventListener('keydown',function(ev){
+        if(ev.key==='Enter'&&!ev.shiftKey){ ev.preventDefault(); document.execCommand('insertParagraph'); normalizarEm(e); }
+      });
+    }
+    pg.appendChild(e);
+    var d=document.createElement('p'); d.className='data-pilha'; d.textContent=data;
+    pg.appendChild(d);
+    aplicarLPaEm(e);
+    return pg;
+  }
+  function renderPilha(){
+    var box=$('pilha'); box.innerHTML='';
+    pilhaIds.forEach(function(id){ box.appendChild(criarPaginaPilha(id,false)); });
+    document.body.classList.add('pilha-ativa'); pilhaVazia=false;
+    if(pilhaIds.length===1 && $('tipo').value!==pilhaIds[0]){
+      // um só marcado: o TIPO acompanha o que está na tela
+      salvarPilha();
+      $('tipo').value=pilhaIds[0]; tipoAtual=pilhaIds[0]; tipoPorAba[abaAtual]=pilhaIds[0];
+      $('page').classList.toggle('exame', R.dataNoRodape(pilhaIds[0]));
+      $('page').classList.toggle('sem-data', !R.temData(pilhaIds[0]));
+      preencher((folhas[pilhaIds[0]]&&folhas[pilhaIds[0]].length)?folhas[pilhaIds[0]]:R.estrutura(pilhaIds[0]));
+      mostrarMedicamentos();
+    }
+  }
+  function mostrarVazio(){
+    salvarFolha();
+    var box=$('pilha'); box.innerHTML='';
+    box.appendChild(criarPaginaPilha(tiposExames()[0].id,true));
+    document.body.classList.add('pilha-ativa'); pilhaIds=[]; pilhaVazia=true;
+  }
+  function desfazerPilha(){
+    $('pilha').innerHTML=''; pilhaIds=[]; pilhaVazia=false;
+    document.body.classList.remove('pilha-ativa');
+  }
+  function aoMudarChecklist(){
+    if(!abaChecklist()) return;
+    salvarFolha(); // guarda a folha que estava na tela (ex.: HD editado) antes de montar a pilha
+    pilhaTocada[abaAtual]=true;
+    var ids=examesSelecionados();
+    if(ids.length){ pilhaIds=ids; renderPilha(); }
+    else mostrarVazio();
+    mostrarMedicamentos();
+  }
+  function atualizarPilhaAba(){
+    // troca de aba: a pilha só existe nas abas com lista e, se a lista já foi mexida, segue a seleção
+    salvarPilha();
+    if(abaChecklist() && pilhaTocada[abaAtual]){
+      var ids=examesSelecionados();
+      if(ids.length){ pilhaIds=ids; renderPilha(); } else mostrarVazio();
+    } else desfazerPilha();
+  }
+  function pilhaVisivelIds(){ return document.body.classList.contains('pilha-ativa') ? pilhaIds.slice() : []; }
 
   /* ---------- t94: checklist de exames (imprimir/baixar selecionados) ---------- */
   var selecionados = {};
@@ -2540,7 +2751,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     tiposExames().forEach(function(tp){
       var lb=document.createElement('label');
       var cb=document.createElement('input'); cb.type='checkbox'; cb.value=tp.id; cb.checked=!!selecionados[tp.id];
-      cb.addEventListener('change',function(){ selecionados[tp.id]=cb.checked; atualizarTodos(); });
+      cb.addEventListener('change',function(){ selecionados[tp.id]=cb.checked; atualizarTodos(); aoMudarChecklist(); });
       lb.appendChild(cb); lb.appendChild(document.createTextNode(tp.nome));
       box.appendChild(lb);
     });
@@ -2556,6 +2767,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     var v=this.checked;
     tiposExames().forEach(function(tp){ selecionados[tp.id]=v; });
     montarChecklist();
+    aoMudarChecklist();
   });
   function mostrarChecklist(){ $('checklist').classList.toggle('oculto', !abaChecklist()); montarChecklist(); mostrarMedicamentos(); }
   function folhaDoExame(id){
@@ -2615,16 +2827,32 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     return par.slice(0,pos).concat(bloco, par.slice(pos));
   }
   function alternarMed(medId, ligado){
-    var id=$('tipo').value; if(!tipoComMeds(id)) return;
-    var par=folhaSemData();
+    var id=tipoMedicamentos(); if(!tipoComMeds(id)) return;
+    var ep=editorDaPilha(id);
+    var par=ep?lerEditor(ep,id,null):folhaSemData();
     medsOff[id]=medsOff[id]||{};
     if(ligado){ if(medsOff[id][medId]){ par=ligarMed(par,id,medId); delete medsOff[id][medId]; } }
     else { if(!medsOff[id][medId]){ par=desligarMed(par,id,medId); medsOff[id][medId]=true; } }
     folhas[id]=par;
-    preencher(par);
+    if(ep){ var pg=ep.closest('.page'); var novo=criarPaginaPilha(id,false); pg.parentNode.replaceChild(novo,pg); }
+    else preencher(par);
+  }
+  function editorDaPilha(id){
+    if(!pilhaVisivelIds().length) return null;
+    var pg=$('pilha').querySelector('.page[data-tipo="'+id+'"]');
+    return pg?pg.querySelector('.editor-pilha'):null;
+  }
+  // tipo cujos medicamentos aparecem na lista: o da tela (TIPO) ou, se a pilha está ativa, o marcado que tem medicamentos
+  function tipoMedicamentos(){
+    var ids=pilhaVisivelIds();
+    if(document.body.classList.contains('pilha-ativa')){
+      for(var i=0;i<ids.length;i++) if(tipoComMeds(ids[i])) return ids[i];
+      return null;
+    }
+    return $('tipo').value;
   }
   function mostrarMedicamentos(){
-    var box=$('medicamentos'), t=tipoComMeds($('tipo').value);
+    var box=$('medicamentos'), t=tipoComMeds(tipoMedicamentos());
     box.classList.toggle('oculto', !t);
     if(!t) return;
     var lista=$('lista-med'); lista.innerHTML='';
@@ -2789,8 +3017,20 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
 
   $('blimpar').addEventListener('click',limparTudo);
   $('bposo').addEventListener('click',function(){formatarPosologia(false);});
+  // o que os botões principais usam: a pilha de marcados (uma página por documento) ou a folha única
+  function docsPrincipais(){
+    salvarFolha();
+    if(document.body.classList.contains('pilha-ativa')){
+      var ids=pilhaIds.slice();
+      if(!ids.length) return [];
+      return ids.map(function(id){ return {par:folhaDoExame(id),tipo:id}; });
+    }
+    return [{par:ler(),tipo:$('tipo').value}];
+  }
   $('bcopy').addEventListener('click',function(){
-    var par=ler(),opts={tipo:$('tipo').value},h=R.htmlRico(par,opts);
+    var docs=docsPrincipais();
+    if(!docs.length){ msg('Marque pelo menos um item na lista.'); return; }
+    var par=docs[0].par,opts={tipo:docs[0].tipo},h=R.htmlRico(par,opts);
     function fb(){var d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px';d.innerHTML=h;document.body.appendChild(d);var r=document.createRange();r.selectNodeContents(d);var s=getSelection();s.removeAllRanges();s.addRange(r);var ok=document.execCommand('copy');s.removeAllRanges();d.remove();msg(ok?'Copiado. Cole no Word.':'Não foi possível copiar.');}
     if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
       navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([par.join('\n')],{type:'text/plain'})})]).then(function(){msg('Copiado. Cole no Word.');},fb);
@@ -2800,24 +3040,32 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     return R.nomeArquivo(ler(),$('tipo').value,$('data').textContent||R.dataHoje());
   }
   $('bdocx').addEventListener('click',function(){
-    var par=ler(),opts={tipo:$('tipo').value},u=R.docx(par,ASSETS,opts);
-    salvarDocx(u,nomeDocx());
+    var docs=docsPrincipais();
+    if(!docs.length){ msg('Marque pelo menos um item na lista.'); return; }
+    if(docs.length>1){ salvarDocx(R.docxVarios(docs,ASSETS), nomeSelecionados(docs.map(function(d){return d.tipo;}))); return; }
+    var u=R.docx(docs[0].par,ASSETS,{tipo:docs[0].tipo});
+    salvarDocx(u, R.nomeArquivo(docs[0].par,docs[0].tipo,$('data').textContent||R.dataHoje()));
   });
   window.addEventListener('beforeprint',function(){
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     var s=getSelection();if(s&&s.removeAllRanges)s.removeAllRanges();
   });
-  $('bprint').addEventListener('click',function(){ window.print(); });
+  $('bprint').addEventListener('click',function(){
+    if(document.body.classList.contains('pilha-ativa') && !pilhaIds.length){ msg('Marque pelo menos um item na lista.'); return; }
+    window.print();
+  });
 
   window.ReceituarioUI={
     ler:ler,
     preencher:function(par){preencher(par);},
     carregarTipo:carregarTipo,
-    setAba:function(id){if(id!==abaAtual)irParaAba(id);else{marcarAba();preencherSelect();mostrarFolha($('tipo').value,false);}},
+    setAba:function(id){if(id!==abaAtual)irParaAba(id);else{marcarAba();preencherSelect();mostrarFolha($('tipo').value,false);atualizarPilhaAba();}},
     setTipo:function(id){
       var a=R.abaDoTipo(id);
       if(a.id!==abaAtual){salvarFolha();abaAtual=a.id;marcarAba();preencherSelect();}
       $('tipo').value=id; mostrarFolha(id,true);
+      if(abaChecklist() && pilhaTocada[abaAtual] && !selecionados[id]){ selecionados[id]=true; montarChecklist(); }
+      atualizarPilhaAba();
     },
     colar:colarTexto,
     focarNome:focarDepoisDeNome,
