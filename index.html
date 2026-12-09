@@ -430,6 +430,11 @@ body.pilha-ativa #page{display:none}
       .filter(Boolean);
   }
 
+  function ehDoseAntes(t) {
+    if (!t) return false;
+    return ehUnidade(t) || ehDoseColada(t);
+  }
+
   function acharCodigo(tokens) {
     var i;
     for (i = 0; i < tokens.length; i++) {
@@ -439,6 +444,9 @@ body.pilha-ativa #page{display:none}
     for (i = 0; i < tokens.length; i++) {
       if (!/^[0-9]{2,4}$/.test(tokens[i])) continue;
       if (tokens[i + 1] && ehUnidade(tokens[i + 1])) continue;
+      // t111: código compacto sem hífen só vale como último termo e logo depois de uma dose
+      // (LEVOTIROXINA 75 MCG 101). Número colado ao nome ou à dose (SANY D 7000) nunca é código.
+      if (i !== tokens.length - 1 || !ehDoseAntes(tokens[i - 1])) continue;
       return {
         inicio: i,
         fim: i + 1,
@@ -613,7 +621,7 @@ body.pilha-ativa #page{display:none}
     if (!f) return false;
     if (dict && dict.cabecalho && fold(dict.cabecalho) === f) return true;
     if (dict && dict.cabecalhoSubcutaneo && fold(dict.cabecalhoSubcutaneo) === f) return true;
-    return f === 'uso oral continuo' || f === 'uso oral' || f === 'uso interno' || f === 'uso externo' || f === 'uso subcutaneo continuo' || f === 'uso subcutaneo';
+    return f === 'uso oral continuo' || f === 'uso oral' || f === 'uso interno' || f === 'uso externo' || f === 'uso subcutaneo continuo' || f === 'uso subcutaneo' || f === 'uso inalatorio';
   }
 
   function fmtCanon(quartos) {
@@ -754,9 +762,194 @@ body.pilha-ativa #page{display:none}
     };
   }
 
+  // ---------- texto livre abreviado, inalatórios e horário de 1x/dia (t108/t109/t111) ----------
+  // Mesmas regras do Documentos (src/numerica.js): 1CP/DIA, 1X/DIA, /NOITE, /MANHÃ, 12/12H, 8/8H, 2X, 3X/DIA,
+  // 1CP/SEM, 1CP/MÊS, 1/2 CP. Inalatórios saem "INALAR ..." sob USO INALATÓRIO. 1x/dia sem horário = PELA MANHÃ,
+  // exceto estatinas e benzodiazepínicos (À NOITE); horário explícito prevalece.
+  var RE_UN_L = '(?:COMPRIMIDOS?|COMPR?|CPS?|C[ÁA]PSULAS?|CAPS?)';
+  var RE_PER_L = '(DIA|NOITE|MANH[ÃA]|SEM(?:ANA)?|M[ÊE]S)';
+  var RE_CAB_LIVRE = /^\s*[-–—•*]?\s*MEDICAMENTOS(?:\s+EM\s+USO)?\s*:?\s*$/i;
+  var NAO_CONVERTER_L = /\bSUPLEMENTO\b/;
+  var RE_SO_NOME_L = /^[A-ZÀ-Ú][^:]*\b\d+(?:[.,]\d+)?\s*(?:MG|MCG|G|UI|ML)$/;
+  function palavrasL(lista) {
+    return new RegExp('\\b(?:' + lista.map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s*'); }).join('|') + ')\\b');
+  }
+  var INALATORIOS = ['TIOTRÓPIO','TIOTROPIO','UMECLIDÍNIO','UMECLIDINIO','GLICOPIRRÔNIO','GLICOPIRRONIO','IPRATRÓPIO','IPRATROPIO',
+    'FORMOTEROL','SALMETEROL','VILANTEROL','INDACATEROL','OLODATEROL','SALBUTAMOL','FENOTEROL',
+    'BUDESONIDA','BECLOMETASONA','FLUTICASONA','CICLESONIDA',
+    'SPIRIVA','SPIOLTO','STIOLTO','ANORO','TRELEGY','BREZTRI','ULTIBRO','SERETIDE','SYMBICORT','ALENIA','FORASEQ','VANNAIR','FOSTAIR','RELVAR','INCRUSE',
+    'ONBREZ','SEEBRI','ATROVENT','BEROTEC','BERODUAL','AEROLIN','CLENIL','MIFLASONA','MIFLONIDE','PULMICORT','BUSONID','FLIXOTIDE','ALVESCO','OXIS','FORADIL','SEREVENT','DUOVENT','COMBIVENT'];
+  var RE_INAL_NOME = palavrasL(INALATORIOS);
+  var RE_INAL_TEXTO = /BOMBINHA|SPRAY\s+ORAL|INALAT|AEROSSOL|AEROSOL|\bPUFFS?\b|\bJATOS?\b|NEBULIZ/;
+  var ESTATINAS = ['ROSUVASTATINA','SINVASTATINA','ATORVASTATINA','PRAVASTATINA','PITAVASTATINA','LOVASTATINA','FLUVASTATINA',
+    'ROSUVA','SINVA','ATORVA','CRESTOR','LIPITOR','VIVACOR','ZOCOR','LIVALO'];
+  var BENZOS = ['CLONAZEPAM','ALPRAZOLAM','DIAZEPAM','LORAZEPAM','BROMAZEPAM','MIDAZOLAM','FLUNITRAZEPAM','CLOXAZOLAM','CLOBAZAM','NITRAZEPAM',
+    'RIVOTRIL','FRONTAL','LEXOTAN','VALIUM','LORAX','OLCADIL','URBANIL'];
+  var RE_NOITE_NOME = palavrasL(ESTATINAS.concat(BENZOS));
+  function ehInalatorioL(t) {
+    var u = String(t || '').toUpperCase();
+    return RE_INAL_NOME.test(u) || RE_INAL_TEXTO.test(u);
+  }
+  function prefereNoiteL(nome) { return RE_NOITE_NOME.test(String(nome || '').toUpperCase()); }
+  function tirarL(t, m) { return (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(); }
+  function pad2L(q) { return q < 10 ? '0' + q : String(q); }
+  function qtdL(t) {
+    t = String(t).replace(/\s+/g, '');
+    if (t === '½') return '1/2'; if (t === '¼') return '1/4'; if (t === '¾') return '3/4';
+    if (/^\d+$/.test(t)) return parseInt(t, 10);
+    if (/^(1\/2|1\/4|3\/4)$/.test(t)) return t;
+    return null;
+  }
+  function posDeVezesL(n, q) {
+    if (n === 1) return [q, 0, 0];
+    if (n === 2) return [q, 0, q];
+    if (n === 3) return [q, q, q];
+    if (n === 4) return [q, q, q, q];
+    return null;
+  }
+  function temCodigoHifenL(t) { return /\d(?:[.,]\d+)?\s*-\s*[\dX½¼¾]/i.test(t); }
+
+  function lerAbreviadaL(t) {
+    var m, q = null, forma = null, resto;
+    var QTD = '(\\d+\\s*\\/\\s*\\d+|\\d+|[½¼¾])';
+    var reQ = new RegExp(QTD + '\\s*(' + RE_UN_L + ')\\b', 'i');
+    m = new RegExp(QTD + '\\s*(' + RE_UN_L + ')\\s*(?:1\\s*X\\s*)?\\/\\s*' + RE_PER_L + '(?![A-ZÀ-Úa-zà-ú0-9])', 'i').exec(t);
+    if (m) {
+      q = qtdL(m[1]); if (q == null) return null; forma = /^(?:C[ÁA]PSULAS?|CAPS?)$/i.test(m[2]) ? 'capsula' : null;
+      return fim(tirarL(t, m), m[3], q, 1, forma);
+    }
+    m = new RegExp('\\b(\\d+)\\s*(JATOS?|PUFFS?)(?:\\s*(\\d+)\\s*X)?\\s*(?:\\/\\s*' + RE_PER_L + ')?(?![A-ZÀ-Úa-zà-ú0-9])', 'i').exec(t);
+    if (m && (m[3] || m[4])) {
+      var qj = parseInt(m[1], 10), vz = m[3] ? parseInt(m[3], 10) : 1;
+      return { resto: tirarL(t, m), jatos: qj, vezes: vz, periodo: m[4] ? m[4].toUpperCase() : 'DIA', pos: null, q: qj, forma: null };
+    }
+    m = /\b(\d+)\s*(JATOS?|PUFFS?)\b/i.exec(t);
+    var mi = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*H\b/i.exec(t);
+    if (m && mi && mi[1] === mi[2]) {
+      var nj = { 24: 1, 12: 2, 8: 3, 6: 4 }[parseInt(mi[1], 10)];
+      if (nj) { var r0 = tirarL(tirarL(t, mi), m); return { resto: r0, jatos: parseInt(m[1], 10), vezes: nj, periodo: 'DIA', pos: null, q: parseInt(m[1], 10), forma: null }; }
+    }
+    m = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*H\b/i.exec(t);
+    if (m && m[1] === m[2]) {
+      var n = { 24: 1, 12: 2, 8: 3, 6: 4 }[parseInt(m[1], 10)];
+      if (n) {
+        resto = tirarL(t, m);
+        var mq = reQ.exec(resto);
+        if (mq) { q = qtdL(mq[1]); resto = tirarL(resto, mq); if (q == null) return null; }
+        return { resto: resto, pos: posDeVezesL(n, q || 1), periodo: 'DIA', q: q || 1, forma: null };
+      }
+    }
+    m = new RegExp('\\b(\\d+)\\s*X\\s*\\/\\s*' + RE_PER_L + '(?![A-ZÀ-Úa-zà-ú0-9])', 'i').exec(t);
+    if (m) return fim(tirarL(t, m), m[2], 1, parseInt(m[1], 10), null);
+    m = /\s*\/\s*(NOITE|MANH[ÃA]|DIA)(?![A-ZÀ-Úa-zà-ú0-9])/i.exec(t);
+    if (m) return fim(tirarL(t, m), m[1], 1, 1, null);
+    m = /\s(\d+)\s*X$/i.exec(t);
+    if (m && parseInt(m[1], 10) >= 1 && parseInt(m[1], 10) <= 4) {
+      resto = tirarL(t, m);
+      var mq2 = reQ.exec(resto);
+      var q2 = 1;
+      if (mq2) { q2 = qtdL(mq2[1]); resto = tirarL(resto, mq2); if (q2 == null) return null; }
+      return { resto: resto, pos: posDeVezesL(parseInt(m[1], 10), q2), periodo: 'DIA', q: q2, forma: null };
+    }
+    return null;
+    function fim(resto0, per, qtd, vezes, forma0) {
+      per = per.toUpperCase();
+      var p = /^SEM/.test(per) ? 'SEMANA' : /^M[ÊE]S/.test(per) ? 'MÊS' : per.replace('MANHA', 'MANHÃ');
+      if ((p === 'SEMANA' || p === 'MÊS') && (vezes !== 1 || typeof qtd !== 'number')) return null;
+      var pos = p === 'DIA' ? posDeVezesL(vezes, qtd) : p === 'NOITE' ? [0, 0, qtd] : p === 'MANHÃ' ? [qtd, 0, 0] : null;
+      if ((p === 'DIA') && !pos) return null;
+      return { resto: resto0, pos: pos, periodo: p, q: qtd, forma: forma0 };
+    }
+  }
+
+  function vezesPalavraL(n) { return n === 1 ? '1 VEZ' : n + ' VEZES'; }
+  function posoInalatoriaL(a) {
+    var intervalo = { 2: '12/12H', 3: '8/8H', 4: '6/6H' };
+    if (a.jatos != null) {
+      var j = a.jatos, v = a.vezes || 1, per = a.periodo || 'DIA';
+      var jt = j + ' ' + (j > 1 ? 'JATOS' : 'JATO');
+      if (/^SEM/.test(per)) return v === 1 ? { frase: jt + ' UMA VEZ POR SEMANA', freq: j + ' JATOS 1X/SEMANA' } : null;
+      if (per === 'NOITE') return { frase: jt + ' À NOITE', freq: j + ' JATOS/NOITE' };
+      if (per === 'MANHÃ' || per === 'MANHA') return { frase: jt + ' PELA MANHÃ', freq: j + ' JATOS/MANHÃ' };
+      if (v === 1) return { frase: jt + ' 1 VEZ AO DIA', freq: j + ' JATOS 1X/DIA' };
+      if (intervalo[v]) return { frase: jt + ' DE ' + intervalo[v], freq: j + ' JATOS ' + intervalo[v] };
+      return null;
+    }
+    if (!a.pos) return null;
+    var pos = a.pos, nz = pos.filter(function (x) { return x; });
+    if (!nz.length) return null;
+    if (a.periodo === 'NOITE') return { frase: vezesPalavraL(1) + ' À NOITE', freq: '1X/NOITE' };
+    if (a.periodo === 'MANHÃ') return { frase: vezesPalavraL(1) + ' PELA MANHÃ', freq: '1X/MANHÃ' };
+    if (nz.length === 1) return { frase: '1 VEZ AO DIA', freq: '1X/DIA' };
+    if (iguaisN(nz)) {
+      if (nz.length === 2 && pos.length === 3) return { frase: '2 VEZES AO DIA (DE 12/12H)', freq: '2X' };
+      if (iguaisN(pos)) return { frase: nz.length + ' VEZES AO DIA (DE ' + intervalo[nz.length] + ')', freq: nz.length + 'X' };
+    }
+    return null;
+    function iguaisN(arr) { return arr.length > 0 && arr.every(function (x) { return x === arr[0]; }); }
+  }
+
+  // Nome limpo pelo Transcritor (sais, sufixos, número+unidade juntos) a partir de um resto sem posologia.
+  function nomeLimpoL(nome0, dict) {
+    var limpo = limparNome(String(nome0 || '').replace(/\s+/g, ' ').trim(), dict);
+    return limpo && temLetra(limpo.nome) ? limpo.nome : null;
+  }
+
+  function itemFielL(original, texto) {
+    var it = item(original, String(texto).replace(/\s+/g, ' ').trim(), 'ok', [], { posologia: '' }); // mantém a grafia original
+    it.fiel = true;
+    return it;
+  }
+
+  // Interpreta uma linha de texto livre abreviado. Devolve item ou null (segue o caminho normal).
+  function interpretarLivreL(original, dict) {
+    var t = original.replace(/^[-–—•*]\s*/, '').replace(/\s+/g, ' ').trim();
+    var up = t.toUpperCase();
+    if (NAO_CONVERTER_L.test(up)) return itemFielL(original, t);
+    if (temCodigoHifenL(up)) return null;
+    var a = lerAbreviadaL(up);
+    if (!a) {
+      return null;
+    }
+    if (!/[A-ZÀ-Ú]/.test(a.resto)) return null;
+    var nome0 = a.resto.replace(/\s+/g, ' ').trim();
+    if (ehInalatorioL(up)) {
+      var pi = posoInalatoriaL(a);
+      if (!pi) return itemFielL(original, t);
+      var nomeI = nomeLimpoL(nome0, dict);
+      if (!nomeI) return null;
+      var itI = item(original, nomeI, 'ok', [], { posologia: 'INALAR ' + pi.frase, regra: 'inalatorio', forma: 'inalatorio' });
+      itI.inalatorio = true;
+      itI.numerica = upper(t);
+      return itI;
+    }
+    if (a.jatos != null) return null;
+    if (a.periodo === 'SEMANA' || a.periodo === 'MÊS') {
+      var nomeS = nomeLimpoL(nome0, dict);
+      if (!nomeS) return null;
+      var cps = a.forma === 'capsula' ? 'CÁPSULA' : 'COMPRIMIDO', un = a.q > 1 ? cps + 'S' : cps;
+      var itS = item(original, nomeS, 'ok', [], {
+        posologia: 'TOMAR ' + pad2L(a.q) + ' ' + un + ' UMA VEZ POR ' + (a.periodo === 'SEMANA' ? 'SEMANA' : 'MÊS'),
+        regra: 'geral', forma: a.forma === 'capsula' ? 'capsula' : 'comprimido'
+      });
+      itS.numerica = nomeS + ' ' + a.q + ' ' + un + ' ' + (a.periodo === 'SEMANA' ? '1X/SEMANA' : '1X/MÊS');
+      return itS;
+    }
+    var pos = a.pos.slice();
+    if (a.periodo === 'DIA' && pos.length === 3 && pos[0] && !pos[1] && !pos[2] && prefereNoiteL(nome0)) pos = [0, 0, pos[0]];
+    var cod = pos.join('-');
+    var it = interpretarLinhaCodigo(nome0 + (a.forma === 'capsula' ? ' caps ' : ' ') + cod, dict);
+    if (!it || it.status === 'nao-interpretado' || it.codigo == null) return null;
+    it.original = original;
+    return it;
+  }
+
   function interpretarLinhaCodigo(linha, dict) {
     var original = String(linha || '').trim();
     if (!original || ehCabecalho(original, dict)) return null;
+    if (RE_CAB_LIVRE.test(original)) return null; // "MEDICAMENTOS EM USO :" não sai
+    var livre = interpretarLivreL(original, dict);
+    if (livre) return livre;
     var tokens = tokenizar(tirarFrequenciaDose(original));
     var formaInfo = tirarForma(tokens);
     tokens = formaInfo.tokens;
@@ -786,9 +979,18 @@ body.pilha-ativa #page{display:none}
     }
 
     if (!posicoes) {
-      return item(original, limpo.nome, 'conferir', warnings, {
+      var semP = item(original, limpo.nome, 'conferir', warnings, {
         posologia: '(REVISAR POSOLOGIA)', regra: regra, forma: forma
       });
+      // t111: item sem posologia, só nome e dose (AAS 100MG): sai só com nome e dose, sem observação
+      var baseDose = original.replace(/^[-–—•*]\s*/, '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (RE_SO_NOME_L.test(limpo.nome) && (RE_SO_NOME_L.test(baseDose) || upper(baseDose) === limpo.nome)) {
+        semP.semPoso = true;
+        semP.posologia = '';
+        semP.status = 'ok';
+        semP.warnings = [];
+      }
+      return semP;
     }
 
     if (posicoes.every(function (q) { return q === 0; })) {
@@ -904,8 +1106,12 @@ body.pilha-ativa #page{display:none}
       var t = linha.trim();
       if (!t) { flush(); return; }
       if (ehCabecalho(t, dict)) return;
+      if (RE_CAB_LIVRE.test(t)) return;
       if (/^[-–—•*]/.test(t) && atual.length) flush();
+      // t111: linha fiel (ex.: "trophic suplemento 1x/dia", sem travessão) é um item próprio
+      if (atual.length && ehLinhaFielL(atual[0], dict)) flush();
       atual.push(t);
+      if (ehLinhaFielL(t, dict)) flush();
     });
     flush();
     return blocos;
@@ -928,7 +1134,69 @@ body.pilha-ativa #page{display:none}
     };
   }
 
+  // Linha de texto livre sem travessão e sem "TOMAR": suplemento (fiel) ou nome + dose/abreviação.
+  function ehLinhaFielL(t, dict) {
+    t = String(t || '').trim();
+    if (!t || /^[-–—•*]/.test(t) || ehCabecalho(t, dict)) return false;
+    if (/\b(?:TOMAR|APLICAR|INALAR)\b/i.test(t)) return false;
+    if (NAO_CONVERTER_L.test(t.toUpperCase())) return true;
+    return false;
+  }
+
+  function reversoLivreL(bloco, dict) {
+    var uteis = bloco.filter(Boolean);
+    if (!uteis.length) return null;
+    var nomeL = uteis[0].replace(/^[-–—•*]\s*/, '').trim();
+    var poso = uteis.slice(1).join(' ').trim();
+    if (uteis.length === 1) {
+      var f = foldIdx(nomeL);
+      var idx = f.search(/\b(?:tomar|aplicar|inalar)\b/);
+      if (idx > 0) { poso = nomeL.slice(idx).trim(); nomeL = nomeL.slice(0, idx).trim(); }
+    }
+    if (ehLinhaFielL(nomeL, dict) && !poso) {
+      var itF = itemFielL(uteis.join('\n'), nomeL);
+      itF.numerica = nomeL;
+      return itF;
+    }
+    var mi = /^INALAR\s+(.+?)\s*$/i.exec(poso);
+    if (mi) {
+      var fr = mi[1].toUpperCase(), freq = null, mj;
+      if ((mj = /^(\d+)\s+(JATOS?)\s+DE\s+(\d+\/\d+H)$/.exec(fr))) freq = mj[1] + ' JATOS ' + mj[3];
+      else if ((mj = /^(\d+)\s+(JATOS?)\s+(\d+)\s+VEZ(?:ES)?\s+AO\s+DIA$/.exec(fr))) freq = mj[1] + ' JATOS ' + mj[3] + 'X/DIA';
+      else if (/^1\s+VEZ\s+AO\s+DIA$/.test(fr)) freq = '1X/DIA';
+      else if ((mj = /^(\d+)\s+VEZES\s+AO\s+DIA\s+\(DE\s+(\d+\/\d+H)\)$/.exec(fr))) freq = mj[1] + 'X';
+      else if ((mj = /^1\s+VEZ\s+(À NOITE|PELA MANHÃ)$/.exec(fr))) freq = mj[1] === 'À NOITE' ? '1X/NOITE' : '1X/MANHÃ';
+      else if ((mj = /^(\d+)\s+(JATOS?)\s+(À NOITE|PELA MANHÃ|UMA VEZ POR SEMANA)$/.exec(fr))) freq = mj[1] + ' JATOS' + (mj[3] === 'À NOITE' ? '/NOITE' : mj[3] === 'PELA MANHÃ' ? '/MANHÃ' : ' 1X/SEMANA');
+      var nomeI = nomeLimpoL(nomeL, dict) || upper(nomeL);
+      var itI = item(uteis.join('\n'), nomeI, 'ok', [], { posologia: poso, regra: 'inalatorio', forma: 'inalatorio' });
+      itI.inalatorio = true;
+      itI.numerica = nomeI + (freq ? ' ' + freq : '');
+      return itI;
+    }
+    var mp = /^TOMAR\s+(\d+)\s+(COMPRIMIDOS?|C[ÁA]PSULAS?)\s+UMA\s+VEZ\s+POR\s+(SEMANA|M[ÊE]S)\s*$/i.exec(poso);
+    if (mp && /M[ÊE]S/i.test(mp[3])) {
+      var qn = parseInt(mp[1], 10);
+      var unp = /^C[ÁA]/i.test(mp[2]) ? (qn > 1 ? 'CÁPSULAS' : 'CÁPSULA') : (qn > 1 ? 'COMPRIMIDOS' : 'COMPRIMIDO');
+      var nomeM = nomeLimpoL(nomeL, dict) || upper(nomeL);
+      var itM = item(uteis.join('\n'), nomeM, 'ok', [], { posologia: poso });
+      itM.numerica = nomeM + ' ' + qn + ' ' + unp + ' 1X/MÊS';
+      return itM;
+    }
+    // bloco já escrito só com nome e dose ("-AAS 100MG")
+    if (!poso && /^[-–—•*]/.test(uteis[0])) {
+      var nomeS = nomeLimpoL(nomeL, dict);
+      if (nomeS && RE_SO_NOME_L.test(nomeS)) {
+        var itS = item(uteis.join('\n'), nomeS, 'ok', [], { posologia: '' });
+        itS.semPoso = true;
+        return itS;
+      }
+    }
+    return null;
+  }
+
   function interpretarBlocoTexto(bloco, dict) {
+    var rev = reversoLivreL(bloco, dict);
+    if (rev) return rev;
     var partes = dividirBloco(bloco);
     if (!partes) return null;
     var limpo = limparNome(partes.nome, dict);
@@ -968,24 +1236,35 @@ body.pilha-ativa #page{display:none}
     if (!itens.length) return '';
     var headOral = upper(String(cabecalho || 'USO ORAL CONTÍNUO:').trim()) || 'USO ORAL CONTÍNUO:';
     var headSub = upper(String(cabecalhoSub || 'USO SUBCUTÂNEO CONTÍNUO:').trim()) || 'USO SUBCUTÂNEO CONTÍNUO:';
+    var headInal = 'USO INALATÓRIO:';
     function blocoItem(it) {
-      return '-' + (it.nome || upper(it.original)) + '\n' + (it.posologia || '(REVISAR POSOLOGIA)');
+      if (it.fiel) return it.nome || upper(it.original); // fiel ao texto, sem travessão
+      var nome = '-' + (it.nome || upper(it.original));
+      if (it.semPoso) return nome; // sem posologia no texto: só nome e dose, sem inventar
+      return nome + '\n' + (it.posologia || '(REVISAR POSOLOGIA)');
     }
-    var orais = [];
+    // t111: ordem original preservada; o cabeçalho muda quando a seção muda (oral ↔ inalatório).
+    // Insulinas continuam no bloco subcutâneo do fim, como antes.
+    var blocos = []; // { sec: 'oral'|'inal'|'sub', itens: [] }
     var insulinas = [];
     itens.forEach(function (it) {
-      if (it.regra === 'insulina') insulinas.push(it);
-      else orais.push(it);
+      if (it.regra === 'insulina') { insulinas.push(it); return; }
+      var sec = it.inalatorio ? 'inal' : 'oral';
+      var ult = blocos.length ? blocos[blocos.length - 1] : null;
+      if (!ult || ult.sec !== sec) blocos.push({ sec: sec, itens: [it] });
+      else ult.itens.push(it);
     });
-    var partes = [];
-    if (orais.length) partes.push(headOral + '\n\n' + orais.map(blocoItem).join('\n\n'));
-    if (insulinas.length) partes.push(headSub + '\n\n' + insulinas.map(blocoItem).join('\n\n'));
-    return partes.join('\n\n') + '\n';
+    if (insulinas.length) blocos.push({ sec: 'sub', itens: insulinas });
+    return blocos.map(function (b) {
+      var head = b.sec === 'inal' ? headInal : b.sec === 'sub' ? headSub : headOral;
+      return head + '\n\n' + b.itens.map(blocoItem).join('\n\n');
+    }).join('\n\n') + '\n';
   }
 
   function formatarCodigo(itens) {
     if (!itens.length) return '';
     return itens.map(function (it) {
+      if (it.numerica && !it.codigo) return it.numerica;
       var nome = it.nome || upper(it.original);
       return it.codigo ? nome + ' ' + it.codigo : nome;
     }).join('\n') + '\n';
@@ -1269,8 +1548,67 @@ body.pilha-ativa #page{display:none}
     return it;
   }
 
+  function foldSimplesL(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  // t109/t111 no texto do sistema: "1 vez ao dia" sem horário = PELA MANHÃ, exceto estatinas e benzodiazepínicos (À NOITE);
+  // horário explícito prevalece. Inalatórios: forma numérica fiel ao texto, escrita "INALAR ...".
+  function ajustarSistemaL(itens) {
+    (itens || []).forEach(function (it) {
+      if (!it || /^USO\s+CONT/i.test(String(it.nome || ''))) return;
+      var bruto = String(it.original || '');
+      var f = foldSimplesL(bruto);
+      var viaInal = /\|\s*inalat/.test(f) || /\binalatoria\b/.test(f);
+      var inal = viaInal || RE_INAL_NOME.test(bruto.toUpperCase()) || /\bBOMBINHA\b|SPRAY\s+ORAL|AEROSSOL|\bPUFFS?\b|NEBULIZ/.test(bruto.toUpperCase());
+      var posos = bruto.split('\n').slice(1).filter(function (l) { return l.indexOf('|') !== -1; });
+      var fp = foldSimplesL(posos.join(' '));
+      if (inal) {
+        var nomeI = String(it.nome || '').trim();
+        var qtd = null, mj = /(\d+)\s*(?:jatos?|puffs?)/.exec(fp);
+        if (mj) qtd = parseInt(mj[1], 10);
+        var vezes = null, mv = /\b(\d+|uma|duas|tres)\s*(?:x|vez|vezes)\s*(?:ao|por|\/)\s*dia/.exec(fp);
+        if (mv) vezes = { uma: 1, duas: 2, tres: 3 }[mv[1]] || parseInt(mv[1], 10);
+        var interv = null;
+        var miv = /(\d+)\s*\/\s*\1\s*h/.exec(fp);
+        if (miv) interv = { 24: 1, 12: 2, 8: 3, 6: 4 }[parseInt(miv[1], 10)] || null;
+        var n = interv || vezes;
+        var frase = null, freq = null;
+        if (n) {
+          var intervalo = { 2: '12/12H', 3: '8/8H', 4: '6/6H' };
+          if (qtd != null) {
+            var jt = qtd + ' ' + (qtd > 1 ? 'JATOS' : 'JATO');
+            if (n === 1) { frase = jt + ' 1 VEZ AO DIA'; freq = qtd + ' JATOS 1X/DIA'; }
+            else if (intervalo[n]) { frase = jt + ' DE ' + intervalo[n]; freq = qtd + ' JATOS ' + intervalo[n]; }
+          } else {
+            if (n === 1) { frase = '1 VEZ AO DIA'; freq = '1X/DIA'; }
+            else if (n === 2) { frase = '2 VEZES AO DIA (DE 12/12H)'; freq = '2X'; }
+            else if (intervalo[n]) { frase = n + ' VEZES AO DIA (DE ' + intervalo[n] + ')'; freq = n + 'X'; }
+          }
+        }
+        if (frase) {
+          it.inalatorio = true; it.regra = 'inalatorio';
+          it.posologia = 'INALAR ' + frase;
+          it.numerica = nomeI + ' ' + freq;
+          it.codigo = null;
+          it.status = 'ok';
+          it.warnings = [];
+        }
+        return;
+      }
+      if (it.codigo !== '1-0-0' || !prefereNoiteL(it.nome)) return;
+      var umaVez = /\b(?:1|uma)\s*(?:x|vez)\s*(?:ao|por|\/)\s*dia\b|\bdiariamente\b/.test(fp);
+      var explicito = /manha|almoco|tarde|noite|jantar|deitar|jejum|cafe|refeic|cedo|dormir/.test(fp) || /manha|almoco|tarde|noite|jantar|deitar|jejum|refeic/.test(foldSimplesL((it.recomendacoes || []).join(' ')));
+      if (umaVez && !explicito) {
+        it.codigo = '0-0-1';
+        if (it.numerica) it.numerica = it.numerica.replace(/1-0-0$/, '0-0-1');
+        it.posologia = String(it.posologia || '').replace(/PELA MANHÃ/g, 'À NOITE');
+        it.noitePreferida = true;
+      }
+    });
+  }
+
   function interpretarSistema(entrada, dict) {
-    return lerSistema(entrada).map(function (m) { return itemSistema(m, dict); });
+    var itens = lerSistema(entrada).map(function (m) { return itemSistema(m, dict); });
+    ajustarSistemaL(itens);
+    return itens;
   }
 
   function formatarNumericoSistema(itens) {
