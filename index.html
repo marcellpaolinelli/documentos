@@ -2281,6 +2281,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     return p;
   }
   function sincronizarNomeSessao(){
+    // com a pilha do checklist na tela, o #editor fica escondido (e desatualizado): o nome vem das páginas da pilha
+    if(document.body.classList.contains('pilha-ativa')) return;
     var t=R.tipo($('tipo').value);
     if(!t||t.semNome) return;
     var n=R.nomeDoPaciente(folhaSemData());
@@ -2579,18 +2581,18 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
   }
   function salvarPilha(){
     if(!pilhaIds.length) return;
+    // nome do paciente: se mudou numa página, vale para as outras.
+    // A página alterada é a que tem um nome diferente do que estava guardado para ela (e não a primeira diferente do nome da sessão).
+    var mudou=null, atual=[];
     [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
       var id=pg.dataset.tipo, e=pg.querySelector('.editor-pilha');
       var p=lerEditor(e, id, null);
-      folhas[id]=p;
+      var antes=pg.dataset.nomeAntes;
+      var n=R.tipo(id).semNome?null:R.nomeDoPaciente(p);
+      atual.push({pg:pg,id:id,n:n,p:p});
+      if(n!==null && antes!==undefined && n!==antes && mudou===null) mudou={n:n,id:id};
     });
-    // nome do paciente: se mudou numa página, vale para as outras
-    var mudou=null;
-    [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
-      var id=pg.dataset.tipo; if(R.tipo(id).semNome) return;
-      var n=R.nomeDoPaciente(folhas[id]||[]);
-      if(n!==nomeSessao && mudou===null) mudou={n:n,id:id};
-    });
+    atual.forEach(function(x){ folhas[x.id]=x.p; if(x.n!==null) x.pg.dataset.nomeAntes=x.n; });
     if(mudou){
       nomeSessao=mudou.n;
       [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
@@ -2609,6 +2611,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
         if(id===mudou.id || R.tipo(id).semNome) return;
         if(folhas[id]&&folhas[id].length) folhas[id]=R.aplicarNome(folhas[id], nomeSessao);
       });
+      [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){ if(pg.dataset.nomeAntes!==undefined) pg.dataset.nomeAntes=nomeSessao; });
     }
   }
   // posição do cursor dentro de um editor (índice do parágrafo + deslocamento em caracteres)
@@ -2684,12 +2687,13 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
         var t=((ev.clipboardData&&ev.clipboardData.getData('text/plain'))||'').replace(/\r\n?/g,'\n').toUpperCase();
         e.focus();
         try{document.execCommand('insertText',false,t);}catch(err){}
-        normalizarEm(e);
+        normalizarEm(e); salvarPilha();
       });
       e.addEventListener('keydown',function(ev){
         if(ev.key==='Enter'&&!ev.shiftKey){ ev.preventDefault(); document.execCommand('insertParagraph'); normalizarEm(e); }
       });
     }
+    if(!branco && !R.tipo(id).semNome) pg.dataset.nomeAntes=R.nomeDoPaciente(par);
     pg.appendChild(e);
     var d=document.createElement('p'); d.className='data-pilha'; d.textContent=data;
     pg.appendChild(d);
