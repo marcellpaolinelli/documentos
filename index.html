@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Documentos">
 <title>Documentos</title>
 <meta name="theme-color" content="#1f6f5c">
 <link rel="manifest" href="manifest.json">
@@ -114,6 +118,33 @@ body.pilha-ativa #page{display:none}
 .pasta button{background:transparent;color:#fff;border:1px solid #ffffffaa;border-radius:6px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
 .pasta #pasta-nome{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
 #impressao{display:none}
+/* t117: celular e tablet em pé (≤ 768px). No computador nada muda. */
+.chk-recolher{display:none}
+@media screen and (max-width:768px){
+  html,body{overflow-x:hidden}
+  .bar{padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px));gap:8px}
+  .bar h1{margin-right:4px}
+  .tipo-wrap{flex:1 1 160px;min-width:0}
+  .bar select{min-width:0;width:100%;flex:1}
+  .bar .acoes{margin-left:0;width:100%;flex-wrap:wrap;gap:6px;order:3}
+  .bar .acoes button.pri{padding:9px 12px;font-size:14px}
+  .bar .acoes button.sec{padding:7px 10px}
+  .bar #msg{flex:1 1 100%;min-width:0}
+  .bar #msg:empty{display:none}
+  .abas{order:4;width:100%}
+  .abas{flex-wrap:wrap;overflow-x:visible}
+  .abas button{flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-size:13.5px}
+  .stage{flex-direction:column;align-items:stretch;gap:12px;padding:12px calc(8px + env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+  .checklist{width:100%;flex:0 0 auto;position:static;padding:10px 12px 12px}
+  .checklist .chk-recolher{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:var(--g);padding:4px 2px;font-size:14px;text-align:left}
+  .checklist h2#chk-titulo{display:none}
+  .checklist .chk-seta{font-size:12px}
+  .checklist.recolhido > :not(.chk-recolher){display:none}
+  .checklist .acoes-check{flex-direction:row;flex-wrap:wrap}
+  .checklist .acoes-check button{flex:1 1 140px}
+  #page,#pilha{zoom:var(--esc-folha,1);align-self:center}
+  #pilha{align-items:center}
+}
 </style>
 </head>
 <body>
@@ -136,6 +167,7 @@ body.pilha-ativa #page{display:none}
 </header>
 <div class="stage">
   <aside class="checklist oculto" id="checklist" aria-label="Checklist de exames">
+    <button type="button" class="chk-recolher" id="chk-recolher" aria-expanded="true" aria-controls="lista-check"><span id="chk-recolher-titulo">Checklist de exames</span><span class="chk-seta" id="chk-seta" aria-hidden="true">▲ recolher</span></button>
     <h2 id="chk-titulo">Checklist de exames</h2>
     <p class="dica" id="chk-dica">Marque os exames e imprima ou baixe todos de uma vez (um por página).</p>
     <label class="todos"><input type="checkbox" id="chk-todos"> Todos</label>
@@ -3164,7 +3196,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     if(!ok){var r=document.createRange();r.selectNodeContents(p);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);}
   }
   function focarDepoisDeNome(){
-    ed.focus();
+    // t117: no celular a folha fica abaixo do checklist; focar sem rolar para a barra e as abas continuarem visíveis
+    ed.focus({preventScroll:true});
     var p=ed.querySelector('p');if(!p)return;
     var r=document.createRange();
     if(p.firstChild&&p.firstChild.nodeType===3){r.setStart(p.firstChild,p.firstChild.nodeValue.length);r.collapse(true);}
@@ -3530,6 +3563,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
   function montarChecklist(){
     var presc=abaAtual==='prescricoes';
     $('chk-titulo').textContent=presc?'Prescrições padrão':'Checklist de exames';
+    $('chk-recolher-titulo').textContent=$('chk-titulo').textContent;
     $('chk-dica').textContent=presc?'Marque as prescrições e imprima ou baixe todas de uma vez (uma por página).':'Marque os exames e imprima ou baixe todos de uma vez (um por página).';
     var box=$('lista-check'); box.innerHTML='';
     tiposExames().forEach(function(tp){
@@ -3897,6 +3931,30 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
 })();
 </script>
 <script>
+  /* ---------- t117: celular (≤ 768px) — folha A4 reduzida para caber na largura; checklist recolhível ---------- */
+  var mqCelular=window.matchMedia('(max-width:768px)');
+  function larguraA4(){ var d=document.createElement('div'); d.style.cssText='position:absolute;visibility:hidden;width:210mm'; document.body.appendChild(d); var w=d.getBoundingClientRect().width; d.parentNode.removeChild(d); return w; }
+  var A4PX=null;
+  function ajustarEscalaFolha(){
+    if(!mqCelular.matches){ document.documentElement.style.removeProperty('--esc-folha'); return; }
+    if(!A4PX) A4PX=larguraA4();
+    var st=document.querySelector('.stage'), cs=getComputedStyle(st);
+    var disp=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    var e=Math.min(1, disp/A4PX);
+    document.documentElement.style.setProperty('--esc-folha', String(Math.floor(e*1000)/1000));
+  }
+  window.addEventListener('resize',ajustarEscalaFolha);
+  window.addEventListener('orientationchange',function(){ setTimeout(ajustarEscalaFolha,200); });
+  if(mqCelular.addEventListener) mqCelular.addEventListener('change',ajustarEscalaFolha);
+  document.getElementById('chk-recolher').addEventListener('click',function(){
+    var r=document.getElementById('checklist').classList.toggle('recolhido');
+    this.setAttribute('aria-expanded', r?'false':'true');
+    document.getElementById('chk-seta').textContent=r?'▼ abrir':'▲ recolher';
+    ajustarEscalaFolha();
+  });
+  ajustarEscalaFolha();
+window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolha);
+
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});
 }
