@@ -118,6 +118,20 @@ body.pilha-ativa #page{display:none}
 .pasta button{background:transparent;color:#fff;border:1px solid #ffffffaa;border-radius:6px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
 .pasta #pasta-nome{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
 #impressao{display:none}
+/* t141: diálogo de arquivo já existente */
+.dlg-fundo{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.dlg-fundo[hidden]{display:none}
+.dlg{background:#fff;border-radius:10px;box-shadow:0 8px 32px #0005;max-width:460px;width:100%;padding:20px 22px 18px;font-size:14px}
+.dlg h2{margin:0 0 10px;font-size:17px;color:var(--g)}
+.dlg p{margin:0 0 8px;line-height:1.4}
+.dlg .dlg-arq{font-weight:600;word-break:break-word}
+.dlg .dlg-nota{font-size:12px;color:#556}
+.dlg .dlg-acoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.dlg button{border:0;border-radius:6px;font:inherit;font-weight:600;padding:9px 14px;cursor:pointer}
+.dlg button.pri{background:var(--g);color:#fff}
+.dlg button.sec{background:#eef4f1;color:var(--g)}
+.dlg button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.pasta #pasta-rotulo{font-size:12px;opacity:.95;white-space:nowrap}
 /* t117: celular e tablet em pé (≤ 768px). No computador nada muda. */
 .chk-recolher{display:none}
 @media screen and (max-width:768px){
@@ -142,6 +156,9 @@ body.pilha-ativa #page{display:none}
   .checklist.recolhido > :not(.chk-recolher){display:none}
   .checklist .acoes-check{flex-direction:row;flex-wrap:wrap}
   .checklist .acoes-check button{flex:1 1 140px}
+  .pasta{flex-wrap:wrap}
+  .pasta #pasta-nome{max-width:100%}
+  .dlg .dlg-acoes button{flex:1 1 120px}
   #page,#pilha{zoom:var(--esc-folha,1);align-self:center}
   #pilha{align-items:center}
 }
@@ -161,7 +178,7 @@ body.pilha-ativa #page{display:none}
     <button type="button" class="sec" id="blimpar">Limpar</button>
     <button type="button" class="sec" id="bcopy">Copiar</button>
     <button type="button" class="pri" id="bdocx">Baixar Word</button>
-    <span class="pasta" id="pasta-wrap"><button type="button" class="sec" id="bpasta" title="Escolhe a pasta onde os arquivos .docx serão salvos">Escolher pasta</button><span id="pasta-nome"></span></span>
+    <span class="pasta" id="pasta-wrap"><span id="pasta-rotulo"></span><button type="button" class="sec" id="bpasta" title="Escolhe a pasta onde os arquivos .docx desta tela serão salvos">Escolher pasta</button><span id="pasta-nome"></span></span>
     <button type="button" class="pri" id="bprint" title="Ctrl+P">Imprimir</button>
   </div>
 </header>
@@ -189,6 +206,18 @@ body.pilha-ativa #page{display:none}
   </div>
   <div id="pilha" aria-label="Documentos selecionados"></div>
   <div id="impressao" aria-hidden="true"></div>
+</div>
+<div class="dlg-fundo" id="dlg-existe" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
+    <h2 id="dlg-titulo">Arquivo já existe</h2>
+    <p id="dlg-texto">Já existe um arquivo chamado <span class="dlg-arq" id="dlg-nome"></span> na pasta <span class="dlg-arq" id="dlg-pasta"></span>.</p>
+    <p class="dlg-nota"><b>Substituir</b> grava por cima e fica um arquivo só. <b>Salvar como novo</b> mantém o arquivo existente e grava outro com o mesmo nome e um número no fim, por exemplo <span id="dlg-novo-nome"></span>.</p>
+    <div class="dlg-acoes">
+      <button type="button" class="sec" id="dlg-cancelar">Cancelar</button>
+      <button type="button" class="sec" id="dlg-novo">Salvar como novo</button>
+      <button type="button" class="pri" id="dlg-substituir">Substituir</button>
+    </div>
+  </div>
 </div>
 <script>(function () {
   'use strict';
@@ -2580,6 +2609,11 @@ body.pilha-ativa #page{display:none}
     { id: 'prescricoes', nome: 'Prescrições padrão', tipos: ['vitd-b12-mg','b12-injetavel','noripurum'] }
   ];
   (function () {
+    // t141: aba Encaminhamentos. As especialidades e os modelos serão enviados pelo Marcell;
+    // por enquanto só um item de exemplo, claramente marcado.
+    TIPOS.push({ id: 'enc-exemplo', nome: 'Exemplo — especialidade a definir', cab: '', fixo: '', hd: false, hdPadrao: '', semData: true,
+      corpo: ['ENCAMINHAMENTO', '', '[EXEMPLO — TEXTO DO ENCAMINHAMENTO A DEFINIR]'] });
+    ABAS.push({ id: 'encaminhamentos', nome: 'Encaminhamentos', tipos: ['enc-exemplo'] });
     ABAS.forEach(function (a) { if (a.id === 'atendimentos') a.tipos = a.tipos.concat(['risco-cirurgico-f','risco-cirurgico-m']); });
     PRESCRICOES.forEach(function (t) { TIPOS.push(t); });
     RISCOS.forEach(function (t) { TIPOS.push(t); });
@@ -2694,8 +2728,9 @@ body.pilha-ativa #page{display:none}
   }
   function nomeArquivo(par, tipoId, data) {
     var padrao = nomePadraoArquivo(tipoId, data), nome;
-    if (tipoId && (abaDoTipo(tipoId).id === 'receituarios' || abaDoTipo(tipoId).id === 'prescricoes')) {
+    if (tipoId && (abaDoTipo(tipoId).id === 'receituarios' || abaDoTipo(tipoId).id === 'prescricoes' || abaDoTipo(tipoId).id === 'encaminhamentos')) {
       nome = sanitizarNomeArquivo(nomeDoPaciente(par));
+      if (nome && abaDoTipo(tipoId).id === 'encaminhamentos') return 'ENCAMINHAMENTO - ' + nome + '.docx';
       if (nome) return nome + '.docx';
     }
     return padrao;
@@ -3070,7 +3105,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     sel.innerHTML='';
     tipos.forEach(function(t){var o=document.createElement('option');o.value=t.id;o.textContent=t.nome;sel.appendChild(o);});
     sel.value=tipoPorAba[abaAtual]||tipos[0].id;
-    $('tipo-wrap').classList.toggle('oculto', tipos.length<=1);
+    $('tipo-wrap').classList.toggle('oculto', tipos.length<=1 && abaAtual!=='encaminhamentos');
+    $('tipo-wrap').querySelector('label').textContent = abaAtual==='encaminhamentos' ? 'Especialidade' : 'Tipo';
   }
   function folhaSemData(){
     var p=ler();
@@ -3103,6 +3139,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     $('data').textContent=R.temData(id)?R.dataHoje():'';
     $('bposo').classList.toggle('oculto', id!=='receita');
     mostrarChecklist();
+    if(typeof mostrarPasta==='function') mostrarPasta(); // t141: rótulo da pasta desta tela
     var par=(!resetar&&folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
     if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
     preencher(par);
@@ -3113,6 +3150,7 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     salvarFolha();
     abaAtual=id; marcarAba(); preencherSelect();
     mostrarFolha($('tipo').value,false);
+    mostrarPasta();
     atualizarPilhaAba();
   }
 
@@ -3742,9 +3780,21 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
       if(last<s.length) p.appendChild(document.createTextNode(s.slice(last)));
     });
   }
-  function imprimirSelecionados(){
+  /* t141: sem nada marcado na lista, "Imprimir selecionados" não fazia nada (só a mensagem
+     "Marque pelo menos um exame."), mesmo com uma prescrição/exame na tela. Agora, nesse caso,
+     imprime o documento que está na tela. Se a lista foi usada e tudo foi desmarcado (tela em branco), mantém o aviso. */
+  function idsParaSelecionados(){
     var ids=examesSelecionados();
-    if(!ids.length){ msg('Marque pelo menos um exame.'); return 0; }
+    if(ids.length) return ids;
+    if(!abaChecklist()) return ids;
+    if(pilhaTocada[abaAtual]) return [];
+    var t=$('tipo').value;
+    return tiposExames().some(function(x){return x.id===t;}) ? [t] : [];
+  }
+  function msgNadaMarcado(){ return abaAtual==='prescricoes' ? 'Marque pelo menos uma prescrição.' : 'Marque pelo menos um exame.'; }
+  function imprimirSelecionados(){
+    var ids=idsParaSelecionados();
+    if(!ids.length){ msg(msgNadaMarcado()); return 0; }
     montarImpressao(ids);
     document.body.classList.add('imprimindo-varios');
     window.print();
@@ -3753,9 +3803,20 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
   window.addEventListener('afterprint',function(){ document.body.classList.remove('imprimindo-varios'); });
   $('bimp-sel').addEventListener('click',imprimirSelecionados);
 
-  /* ---------- t97: salvar .docx numa pasta escolhida ---------- */
-  var pastaHandle=null;
+  /* ---------- t97/t141: salvar .docx numa pasta escolhida por tela ---------- */
+  // t141: cada tela tem a sua pasta padrão. Receita e risco cirúrgico têm pastas próprias;
+  // o risco cirúrgico fica na aba Atendimentos, por isso a chave depende também do tipo.
+  var pastas={};            // chave da tela -> handle (ou null)
+  var legadoPasta=null;     // pasta única das versões anteriores (chave 'pasta'): usada só enquanto a tela não tiver pasta própria
   var IDB_NOME='documentos-config', IDB_STORE='config';
+  var TELAS_PASTA={receita:'da receita',risco:'do risco cirúrgico',exames:'dos exames',atendimentos:'dos atendimentos',prescricoes:'das prescrições padrão',encaminhamentos:'dos encaminhamentos'};
+  function chavePasta(){
+    var t=$('tipo').value||'';
+    if(/^risco-cirurgico-/.test(t)) return 'risco';
+    if(abaAtual==='receituarios') return 'receita';
+    return TELAS_PASTA[abaAtual]?abaAtual:'exames';
+  }
+  function pastaDaTela(){ var k=chavePasta(); return pastas[k]||legadoPasta||null; }
   function idbAbrir(){
     return new Promise(function(res,rej){
       if(!window.indexedDB) return rej(new Error('sem indexedDB'));
@@ -3778,18 +3839,26 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     }); });
   }
   function mostrarPasta(){
-    $('pasta-nome').textContent = pastaHandle ? 'Pasta: ' + pastaHandle.name : '';
-    $('bpasta').textContent = pastaHandle ? 'Trocar pasta' : 'Escolher pasta';
+    var k=chavePasta(), h=pastaDaTela();
+    $('pasta-rotulo').textContent='Pasta '+TELAS_PASTA[k]+':';
+    $('pasta-nome').textContent = h ? h.name + (pastas[k]?'':' (pasta anterior)') : 'nenhuma (o arquivo será baixado)';
+    $('bpasta').textContent = pastas[k] ? 'Trocar pasta' : 'Escolher pasta';
+    $('bpasta').title='Escolhe a pasta onde os arquivos .docx '+TELAS_PASTA[k]+' serão salvos';
   }
   function suportaPasta(){ return typeof window.showDirectoryPicker==='function'; }
   async function escolherPasta(){
+    var k=chavePasta();
     if(!suportaPasta()){ msg('Este navegador não permite escolher pasta; o arquivo será baixado normalmente.'); return null; }
     try{
-      var h=await window.showDirectoryPicker({mode:'readwrite',id:'documentos-pasta'});
-      pastaHandle=h;
-      try{ await idbSet('pasta',h); }catch(e){}
+      var opt={mode:'readwrite',id:'documentos-pasta-'+k};
+      var atual=pastaDaTela(); if(atual) opt.startIn=atual;
+      var h;
+      try{ h=await window.showDirectoryPicker(opt); }
+      catch(e){ if(e&&e.name==='TypeError'){ delete opt.startIn; h=await window.showDirectoryPicker(opt); } else throw e; }
+      pastas[k]=h;
+      try{ await idbSet('pasta:'+k,h); }catch(e){}
       mostrarPasta();
-      msg('Pasta escolhida: '+h.name);
+      msg('Pasta '+TELAS_PASTA[k]+' escolhida: '+h.name);
       return h;
     }catch(e){
       if(!e||e.name!=='AbortError') msg('Não foi possível usar a pasta; o arquivo será baixado normalmente.');
@@ -3799,8 +3868,21 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
   $('bpasta').addEventListener('click',escolherPasta);
   function carregarPastaSalva(){
     if(!suportaPasta()){ $('pasta-wrap').style.display='none'; return; }
-    idbGet('pasta').then(function(h){ if(h&&h.kind==='directory'){ pastaHandle=h; mostrarPasta(); } }).catch(function(){});
+    mostrarPasta();
+    var ks=Object.keys(TELAS_PASTA);
+    Promise.all([idbGet('pasta').catch(function(){return null;})].concat(ks.map(function(k){ return idbGet('pasta:'+k).catch(function(){return null; }); }))).then(function(r){
+      if(r[0]&&r[0].kind==='directory') legadoPasta=r[0];
+      ks.forEach(function(k,i){ if(r[i+1]&&r[i+1].kind==='directory') pastas[k]=r[i+1]; });
+      mostrarPasta();
+    }).catch(function(){});
   }
+  // atualiza o rótulo quando muda a tela (aba ou tipo)
+  ['click','change'].forEach(function(evn){
+    document.addEventListener(evn,function(e){
+      var t=e.target; if(t&&(t.closest&&(t.closest('#abas')||t.id==='tipo'))) setTimeout(mostrarPasta,0);
+    },true);
+  });
+  $('blimpar').addEventListener('click',function(){ setTimeout(mostrarPasta,0); });
   async function permissaoPasta(h){
     var opt={mode:'readwrite'};
     try{
@@ -3824,17 +3906,57 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     a.download=nome;
     document.body.appendChild(a);a.click();a.remove();
   }
+  /* t141: se já existe arquivo com o mesmo nome na pasta, pergunta: Substituir / Salvar como novo / Cancelar */
+  var dlgResolver=null, dlgFocoAntes=null;
+  function perguntarExistente(nome,pasta,novoNome){
+    return new Promise(function(res){
+      dlgResolver=res; dlgFocoAntes=document.activeElement;
+      $('dlg-nome').textContent=nome; $('dlg-pasta').textContent=pasta; $('dlg-novo-nome').textContent='“'+novoNome+'”';
+      $('dlg-existe').hidden=false;
+      $('dlg-substituir').focus();
+    });
+  }
+  function responderDlg(v){
+    if(!dlgResolver) return;
+    var r=dlgResolver; dlgResolver=null;
+    $('dlg-existe').hidden=true;
+    if(dlgFocoAntes&&dlgFocoAntes.focus) try{ dlgFocoAntes.focus(); }catch(e){}
+    r(v);
+  }
+  $('dlg-substituir').addEventListener('click',function(){ responderDlg('substituir'); });
+  $('dlg-novo').addEventListener('click',function(){ responderDlg('novo'); });
+  $('dlg-cancelar').addEventListener('click',function(){ responderDlg('cancelar'); });
+  $('dlg-existe').addEventListener('click',function(e){ if(e.target===$('dlg-existe')) responderDlg('cancelar'); });
+  document.addEventListener('keydown',function(e){
+    if($('dlg-existe').hidden) return;
+    if(e.key==='Escape'){ e.preventDefault(); responderDlg('cancelar'); }
+    if(e.key==='Tab'){
+      var bs=[$('dlg-cancelar'),$('dlg-novo'),$('dlg-substituir')], i=bs.indexOf(document.activeElement);
+      e.preventDefault(); bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus();
+    }
+  },true);
+  async function gravarNaPasta(dir,u,nome){
+    var fh=await dir.getFileHandle(nome,{create:true});
+    var w=await fh.createWritable();
+    await w.write(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+    await w.close();
+  }
   async function salvarDocx(u,nome){
-    if(pastaHandle && suportaPasta()){
-      if(await permissaoPasta(pastaHandle)){
+    var dir=pastaDaTela();
+    if(dir && suportaPasta()){
+      if(await permissaoPasta(dir)){
         try{
-          var livre=await nomeLivre(pastaHandle,nome);
-          var fh=await pastaHandle.getFileHandle(livre,{create:true});
-          var w=await fh.createWritable();
-          await w.write(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
-          await w.close();
-          msg('Salvo em '+pastaHandle.name+': '+livre);
-          return {modo:'pasta',nome:livre};
+          var destino=nome;
+          if(await existeArquivo(dir,nome)){
+            var livre=await nomeLivre(dir,nome);
+            var escolha=await perguntarExistente(nome,dir.name,livre);
+            if(escolha==='cancelar'){ msg('Salvamento cancelado.'); return {modo:'cancelado',nome:null}; }
+            if(escolha==='novo') destino=livre;
+            // substituir: grava por cima do mesmo arquivo (createWritable trunca o conteúdo anterior)
+          }
+          await gravarNaPasta(dir,u,destino);
+          msg('Salvo em '+dir.name+': '+destino);
+          return {modo:'pasta',nome:destino};
         }catch(e){ /* cai no download normal */ }
       }
     }
@@ -3847,8 +3969,8 @@ var ASSETS={"header": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes
     return (abaAtual==='prescricoes'?'prescricoes-selecionadas-':'exames-selecionados-')+d+'.docx';
   }
   async function baixarSelecionados(){
-    var ids=examesSelecionados();
-    if(!ids.length){ msg('Marque pelo menos um exame.'); return null; }
+    var ids=idsParaSelecionados();
+    if(!ids.length){ msg(msgNadaMarcado()); return null; }
     var docs=ids.map(function(id){ return {par:folhaDoExame(id),tipo:id}; });
     var u=R.docxVarios(docs,ASSETS);
     return salvarDocx(u,nomeSelecionados(ids));
