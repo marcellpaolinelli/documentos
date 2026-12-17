@@ -196,7 +196,7 @@ html:not(.t147-login) #tela-login,html:not(.t147-locais) #tela-locais{display:no
 @@PREVENT_CSS@@
 #painel-prevent{display:none}
 body.modo-prevent #painel-prevent{display:block}
-body.modo-prevent .stage,body.modo-prevent #tipo-wrap,body.modo-prevent #bposo,body.modo-prevent #bcopy,body.modo-prevent #bdocx,body.modo-prevent #pasta-wrap,body.modo-prevent #bprint{display:none!important}
+body.modo-prevent .stage,body.modo-prevent #tipo-wrap,body.modo-prevent #bposo,body.modo-prevent #bcopy,body.modo-prevent #bcopyhtml,body.modo-prevent #bdocx,body.modo-prevent #pasta-wrap,body.modo-prevent #bprint{display:none!important}
 html.t147-login body>#painel-prevent,html.t147-locais body>#painel-prevent{display:none!important}
 @media print{body.modo-prevent .bar,body.modo-prevent .ep-copia-barra{display:none!important}body.modo-prevent{background:#fff!important}}
 /* t174: aba Conversão (do Padrão Softclyn), só em Imesp e Mais Saúde */
@@ -231,6 +231,16 @@ body.modo-conversao .hdr{display:none}
 body.modo-conversao #editor{padding-top:0}
 body.modo-conversao #editor p,body.modo-conversao #data{line-height:14.6pt;font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt;text-align:left}
 @media print{body.modo-conversao #editor p,body.modo-conversao #data{font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt}}
+/* t178: Imesp e Mais Saúde — todas as abas no Padrão Softclyn: sem timbre, DejaVu Serif Condensed 11 pt, entrelinha 14,6 pt, margens 20 mm */
+body.modo-softclyn .page{padding:20mm 20mm 22.51mm 20mm;font-family:'DejaVu Serif Condensed','DejaVu Serif',serif}
+body.modo-softclyn .hdr{display:none}
+body.modo-softclyn #editor,body.modo-softclyn .editor-imp,body.modo-softclyn #pilha .editor-pilha{padding-top:0}
+body.modo-softclyn #editor p,body.modo-softclyn .editor-imp p,body.modo-softclyn #data,body.modo-softclyn .data-imp,body.modo-softclyn #pilha .editor-pilha p,body.modo-softclyn #pilha .data-pilha{line-height:14.6pt;font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt;text-align:left}
+body.modo-softclyn #pilha .data-pilha{line-height:normal}
+body.modo-softclyn #editor p.risco,body.modo-softclyn .editor-imp p.risco,body.modo-softclyn #pilha .editor-pilha p.risco{line-height:14.6pt}
+body.modo-softclyn #editor p.centro,body.modo-softclyn .editor-imp p.centro,body.modo-softclyn #pilha .editor-pilha p.centro{text-align:center}
+body.modo-softclyn .page.exame #data,body.modo-softclyn .page.exame .data-imp,body.modo-softclyn #pilha .page.exame .data-pilha{left:20mm;right:20mm}
+@media print{body.modo-softclyn #editor p,body.modo-softclyn #data{font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt}}
 </style>
 </head>
 <body>
@@ -271,7 +281,7 @@ body.modo-conversao #editor p,body.modo-conversao #data{line-height:14.6pt;font-
     <input type="file" id="arq-exame" accept=".pdf,application/pdf,image/*" multiple hidden>
     <button type="button" class="sec" id="blimpar">Limpar</button>
     <button type="button" class="sec" id="bcopy">Copiar</button>
-    <button type="button" class="sec oculto" id="bcopyhtml" title="HTML mínimo (só parágrafos e quebras, sem fonte nem estilo) mais o texto puro">Copiar HTML simples</button>
+    <button type="button" class="sec oculto" id="bcopyhtml" title="HTML mínimo (só parágrafos e quebras, sem fonte nem estilo) mais o texto puro">Copiar Softclyn</button>
     <button type="button" class="pri" id="bdocx">Baixar Word</button>
     <span class="pasta" id="pasta-wrap"><span id="pasta-rotulo"></span><button type="button" class="sec" id="bpasta" title="Escolhe a pasta onde os arquivos .docx desta tela serão salvos">Escolher pasta</button><span id="pasta-nome"></span></span>
     <button type="button" class="pri" id="bprint" title="Ctrl+P">Imprimir</button>
@@ -338,6 +348,32 @@ var ASSETS=@@ASSETS@@;
 var LOGIN_CFG=@@LOGIN@@;
 (function(){
   var R=Receituario,$=function(i){return document.getElementById(i)},ed=$('editor'),travado=false;
+  // t178: Imesp e Mais Saúde seguem o Padrão Softclyn em todas as abas (Conversão, Exames, Atendimentos,
+  // Receituários, Prescrições padrão e Encaminhamentos). O núcleo é o do Padrão Softclyn (src/conversao-core.js,
+  // window.SoftclynReceituario); os outros locais continuam com o núcleo do Documentos (src/core.js).
+  var RD=Receituario, LOCAIS_SOFTCLYN=['imesp','mais-saude'];
+  var RS=(function(){
+    var SC=window.SoftclynReceituario; if(!SC) return null;
+    var temEnc=SC.ABAS.some(function(a){return a.id==='encaminhamentos';});
+    if(!temEnc){
+      // Encaminhamentos no padrão Softclyn: mesmo modelo provisório do Documentos, sem NOME:, sem data e sem timbre
+      RD.tiposDaAba('encaminhamentos').forEach(function(t){
+        var c={}; Object.keys(t).forEach(function(k){ c[k]=Array.isArray(t[k])?t[k].slice():t[k]; }); c.semData=true; SC.TIPOS.push(c);
+      });
+      SC.ABAS.push({ id:'encaminhamentos', nome:'Encaminhamentos', tipos:RD.aba('encaminhamentos').tipos.slice() });
+    }
+    var o={}; Object.keys(SC).forEach(function(k){ o[k]=SC[k]; });
+    ['LOCAIS','CIDADE_A_DEFINIR','local','setLocal','getLocal','cidadeLocal','cidadesConhecidas'].forEach(function(k){ o[k]=RD[k]; });
+    o.ehLinhaDataLocal=function(){ return false; }; // sem linha "CIDADE, data" no Padrão Softclyn
+    o.aplicarCidade=function(p){ return p; };
+    o.nomeArquivo=function(par,tipoId,data){
+      if(tipoId && SC.abaDoTipo(tipoId).id==='encaminhamentos') return 'encaminhamento-'+String(data||SC.dataHoje()).replace(/\//g,'-')+'.docx';
+      return SC.nomeArquivo(par,tipoId,data);
+    };
+    return o;
+  })();
+  function modoSoftclyn(){ return !!RS && LOCAIS_SOFTCLYN.indexOf(RD.getLocal())>=0; }
+  function folhaSoftclyn(){ return abaAtual==='conversao' || modoSoftclyn(); }
 
   var abaAtual='exames', tipoAtual=null, folhas={}, nomeSessao='', memoriaPosologia={};
   var tipoPorAba={}; R.ABAS.forEach(function(a){tipoPorAba[a.id]=a.tipos[0];});
@@ -393,6 +429,7 @@ var LOGIN_CFG=@@LOGIN@@;
     mostrarChecklist();
     if(typeof mostrarPasta==='function') mostrarPasta(); // t141: rótulo da pasta desta tela
     document.body.classList.toggle('modo-conversao', abaAtual==='conversao'); // t174
+    document.body.classList.toggle('modo-softclyn', modoSoftclyn()); // t178
     if(typeof visibilidadeConversao==='function') visibilidadeConversao();
     var par=(!resetar&&folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
     if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
@@ -437,7 +474,7 @@ var LOGIN_CFG=@@LOGIN@@;
     [].forEach.call(ed.querySelectorAll('span.lpa'),function(el){
       el.parentNode.replaceChild(document.createTextNode(el.textContent),el);
     });
-    var convLPa=abaAtual==='conversao'&&window.SoftclynReceituario&&window.SoftclynReceituario.pedacosMinusculos; // t174
+    var convLPa=folhaSoftclyn()&&window.SoftclynReceituario&&window.SoftclynReceituario.pedacosMinusculos; // t174/t178
     [].forEach.call(ed.querySelectorAll('p'),function(p){
       var raw=(p.textContent||'').replace(/\u00a0/g,' ');
       if(convLPa){
@@ -533,6 +570,10 @@ var LOGIN_CFG=@@LOGIN@@;
   function preencher(par){
     travado=true;
     ed.innerHTML='';
+    if(modoSoftclyn()){ // t178: como no Padrão Softclyn (t130/t132)
+      par=R.semRotulos((par||[]).slice());
+      if(!par.length) par=[''];
+    }
     (par||[]).forEach(function(l){
       ed.appendChild(criarParagrafo(l));
     });
@@ -568,17 +609,17 @@ var LOGIN_CFG=@@LOGIN@@;
       if(u!==n.nodeValue)n.nodeValue=u;
     }
     if(!ed.querySelector('p')){var p=document.createElement('p');p.appendChild(document.createElement('br'));ed.appendChild(p);}
+    if(folhaSoftclyn()) limparRotulosConversao(ed); // t174/t178: como no Padrão Softclyn (antes do LPa e dos espaços)
     aplicarLPa();
     aplicarEspacos();
-    if(abaAtual==='conversao') limparRotulosConversao(ed); // t174: como no Padrão Softclyn
     if(c)restaurarCursor(c);
     travado=false;
     sincronizarNomeSessao();
     rotuloPosologia();
   }
   // t174: na Conversão, colagem de qualquer fonte → padrão Softclyn (src/normalizar.js) e sem NOME:/SOLICITO:/USO ORAL
-  function prepararColagemConversao(t,html){
-    try{ if(window.SoftclynTexto&&SoftclynTexto.prepararColagem) return SoftclynTexto.prepararColagem(t,{html:html||'',manterTabs:false}); }catch(e){}
+  function prepararColagemConversao(t,html,tipo){
+    try{ if(window.SoftclynTexto&&SoftclynTexto.prepararColagem) return SoftclynTexto.prepararColagem(t,{html:html||'',manterTabs:tipo==='controle-de-pa'}); }catch(e){}
     return String(t||'').replace(/\r\n?/g,'\n');
   }
   function limparRotulosConversao(root){
@@ -594,8 +635,8 @@ var LOGIN_CFG=@@LOGIN@@;
     try{ var rg=document.createRange(); rg.selectNodeContents(ult); rg.collapse(false); var s=getSelection(); s.removeAllRanges(); s.addRange(rg); }catch(e){}
   }
   function colarTexto(t,html){
-    if(abaAtual==='conversao'){
-      t=prepararColagemConversao(t,html);
+    if(folhaSoftclyn()){ // t178: em Imesp e Mais Saúde vale para todas as abas
+      t=prepararColagemConversao(t,html,$('tipo').value);
       t=window.SoftclynReceituario.semRotulos(String(t).split('\n')).join('\n');
     }
     t=String(t||'').replace(/\r\n?/g,'\n');
@@ -658,7 +699,7 @@ var LOGIN_CFG=@@LOGIN@@;
       if(!imgs.length) [].forEach.call(cd.items||[],function(it){ if(it.kind==='file'&&/^image\//.test(it.type)){ var f=it.getAsFile(); if(f) imgs.push(f); } });
       if(imgs.length){ anexarArquivos(imgs); return; }
     }
-    if(abaAtual==='conversao'){ try{ h=(cd&&cd.getData('text/html'))||''; }catch(x){} }
+    if(folhaSoftclyn()){ try{ h=(cd&&cd.getData('text/html'))||''; }catch(x){} }
     colarTexto(t,h);
   });
   ed.addEventListener('keydown',function(e){
@@ -787,6 +828,7 @@ var LOGIN_CFG=@@LOGIN@@;
       if(u!==n.nodeValue)n.nodeValue=u;
     }
     if(!root.querySelector('p')){var p=document.createElement('p');p.appendChild(document.createElement('br'));root.appendChild(p);}
+    if(modoSoftclyn()) limparRotulosConversao(root); // t178
     var id=root.closest('.page').dataset.tipo, linhas=[];
     [].forEach.call(root.querySelectorAll('p'),function(el){linhas.push(textoPara(el));});
     aplicarEspacosEm(root, linhas, id);
@@ -805,6 +847,7 @@ var LOGIN_CFG=@@LOGIN@@;
     var par=[], data='';
     if(!branco){
       par=(folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
+      if(modoSoftclyn()) par=R.semRotulos(par); // t178
       if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
       while(par.length&&par[par.length-1]==='')par.pop();
       if(R.temData(id)){ data=$('data').textContent||R.dataHoje(); }
@@ -817,6 +860,10 @@ var LOGIN_CFG=@@LOGIN@@;
       e.addEventListener('paste',function(ev){
         ev.preventDefault();
         var t=((ev.clipboardData&&ev.clipboardData.getData('text/plain'))||'').replace(/\r\n?/g,'\n').toUpperCase();
+        if(modoSoftclyn()){ // t178: como no Padrão Softclyn
+          var cdp=ev.clipboardData, hp=''; try{ hp=(cdp&&cdp.getData('text/html'))||''; }catch(x){}
+          t=R.semRotulos(prepararColagemConversao((cdp&&cdp.getData('text/plain'))||'',hp,id).split('\n')).join('\n').toUpperCase();
+        }
         e.focus();
         try{document.execCommand('insertText',false,t);}catch(err){}
         normalizarEm(e); salvarPilha();
@@ -1061,8 +1108,18 @@ var LOGIN_CFG=@@LOGIN@@;
     aplicarLPaEm(box);
   }
   function aplicarLPaEm(root){
+    var SCm=modoSoftclyn()&&window.SoftclynReceituario; // t178: LPa e o "x" das pressões (146x104), como no Padrão Softclyn
     [].forEach.call(root.querySelectorAll('p'),function(p){
       var raw=(p.textContent||'');
+      if(SCm){
+        if(!/\bLPA\b|\d[xX]\d/i.test(raw)) return;
+        var s2=SCm.up(raw); p.innerHTML='';
+        SCm.pedacosMinusculos(s2).forEach(function(q){
+          if(!q.minus){ p.appendChild(document.createTextNode(q.t)); return; }
+          var e2=document.createElement('span'); e2.className='lpa'; e2.textContent=q.t; p.appendChild(e2);
+        });
+        return;
+      }
       if(!/\bLPA\b/i.test(raw)) return;
       var s=R.up(raw), re=/\bLPa\b/g, last=0, m;
       p.innerHTML='';
@@ -1303,6 +1360,10 @@ var LOGIN_CFG=@@LOGIN@@;
   $('bcopy').addEventListener('click',function(){
     var docs=docsPrincipais();
     if(!docs.length){ msg('Marque pelo menos um item na lista.'); return; }
+    if(modoSoftclyn()){ // t178: como o "Copiar" do Padrão Softclyn: só texto puro
+      copiarTextoSimples(R.textoPuro(docs[0].par,{tipo:docs[0].tipo}), null, 'Copiado. Cole no Softclyn.');
+      return;
+    }
     var par=docs[0].par,opts={tipo:docs[0].tipo},h=R.htmlRico(par,opts);
     function fb(){var d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px';d.innerHTML=h;document.body.appendChild(d);var r=document.createRange();r.selectNodeContents(d);var s=getSelection();s.removeAllRanges();s.addRange(r);var ok=document.execCommand('copy');s.removeAllRanges();d.remove();msg(ok?'Copiado. Cole no Word.':'Não foi possível copiar.');}
     if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
@@ -1359,12 +1420,14 @@ var LOGIN_CFG=@@LOGIN@@;
   };
 
   /* ---------- t147: timbre e cidade do local de atendimento ---------- */
-  function assetsLocal(){
+  function assetsTimbre(){
     var l=R.local(R.getLocal()), a=(l&&l.timbre&&ASSETS.locais&&ASSETS.locais[l.timbre])||null;
     return a||ASSETS;
   }
+  // t178: em Imesp e Mais Saúde o Word sai como no Padrão Softclyn, sem logo nem imagem de endereço
+  function assetsLocal(){ return modoSoftclyn() ? {} : assetsTimbre(); }
   function aplicarTimbreTela(){
-    var a=assetsLocal(), raiz=document.documentElement.style;
+    var a=assetsTimbre(), raiz=document.documentElement.style;
     if(a===ASSETS){ raiz.removeProperty('--timbre-logo'); raiz.removeProperty('--timbre-end'); }
     else {
       if(a.logo) raiz.setProperty('--timbre-logo','url(data:'+(a.logoTipo||'image/png')+';base64,'+a.logo+')');
@@ -1372,7 +1435,7 @@ var LOGIN_CFG=@@LOGIN@@;
     }
     var l=R.local(R.getLocal());
     $('local-nome').textContent=l?l.nome:'';
-    $('local-prov').hidden=!(l&&l.timbre===null&&l.id!=='congonhal');
+    $('local-prov').hidden=!(l&&l.timbre===null&&l.id!=='congonhal')||modoSoftclyn(); // t178: Imesp e Mais Saúde não usam timbre
   }
   function redesenharPilha(){
     if(!pilhaIds.length) return;
@@ -1383,8 +1446,24 @@ var LOGIN_CFG=@@LOGIN@@;
   }
   function trocarLocal(id){
     salvarFolha();
-    R.setLocal(id);
+    var eraSC=modoSoftclyn();
+    RD.setLocal(id);
+    var sc=modoSoftclyn();
+    R=sc?RS:RD; // t178: núcleo do local (Padrão Softclyn em Imesp e Mais Saúde)
+    document.body.classList.toggle('modo-softclyn', sc);
     mostrarPasta(); // t153: a pasta é do local ativo
+    if(sc!==eraSC){
+      // t178: mudou o formato (Softclyn <-> com timbre): recomeça as folhas no formato do novo local,
+      // para nada de um formato (NOME:, SOLICITO:, data, cidade, assinatura) passar para o outro
+      nomeSessao=''; folhas={}; memoriaPosologia={};
+      selecionados={}; ordemMarcacao={}; medsOff={}; medsGuardados={}; pilhaTocada={};
+      montarChecklist(); desfazerPilha();
+      if(typeof limparConferencia==='function') limparConferencia();
+      aplicarTimbreTela();
+      preencherSelect();
+      mostrarFolha($('tipo').value,true);
+      return;
+    }
     Object.keys(folhas).forEach(function(k){ if(folhas[k]&&folhas[k].length) folhas[k]=R.aplicarCidade(folhas[k]); });
     Object.keys(medsGuardados).forEach(function(k){ var g=medsGuardados[k]||{}; Object.keys(g).forEach(function(m){ g[m]=R.aplicarCidade(g[m]); }); });
     aplicarTimbreTela();
@@ -1534,7 +1613,7 @@ var LOGIN_CFG=@@LOGIN@@;
   function visibilidadeExames(){
     var conv=abaAtual==='conversao';
     $('banexar').classList.toggle('oculto',!conv);
-    // t175: na aba Conversão sai o botão "Copiar"; fica só "Copiar HTML simples". Nas outras abas nada muda.
+    // t175: na aba Conversão sai o botão "Copiar"; fica só "Copiar Softclyn". Nas outras abas o "Copiar" continua.
     $('bcopy').classList.toggle('oculto',conv);
     $('conferencia').classList.toggle('fora-aba',!conv);
   }
@@ -1600,8 +1679,8 @@ var LOGIN_CFG=@@LOGIN@@;
   function visibilidadeConversao(){
     var conv=abaAtual==='conversao';
     $('banexar').classList.toggle('oculto',!conv);
-    $('bcopyhtml').classList.toggle('oculto',!conv);
-    // t175/t176: na Conversão sai o botão "Copiar"; fica só "Copiar HTML simples". Nas outras abas nada muda.
+    $('bcopyhtml').classList.toggle('oculto',!(conv||modoSoftclyn())); // t178: Copiar Softclyn em todas as abas de Imesp e Mais Saúde
+    // t175/t176: na Conversão sai o botão "Copiar"; fica só "Copiar Softclyn". Nas outras abas o "Copiar" continua.
     $('bcopy').classList.toggle('oculto',conv);
     if($('conferencia')) $('conferencia').classList.toggle('fora-aba',!conv);
   }
@@ -1613,7 +1692,7 @@ var LOGIN_CFG=@@LOGIN@@;
     }
     visibilidadeConversao();
   }
-  // Copiar HTML simples (igual ao Padrão Softclyn): text/html mínimo + text/plain
+  // Copiar Softclyn (antes "Copiar HTML simples", igual ao Padrão Softclyn): text/html mínimo + text/plain
   function copiarTextoSimples(plain,html,aviso){
     function fb(){
       var x=document.createElement('textarea');x.value=plain;x.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
@@ -1628,9 +1707,12 @@ var LOGIN_CFG=@@LOGIN@@;
       navigator.clipboard.writeText(plain).then(function(){msg(aviso);},fb);
     }else fb();
   }
+  // t178: "Copiar Softclyn" (antes "Copiar HTML simples") em todas as abas de Imesp e Mais Saúde, com a mesma saída e resposta da Conversão
   $('bcopyhtml').addEventListener('click',function(){
-    if(abaAtual!=='conversao') return;
-    var SC=window.SoftclynReceituario, par=ler(), opts={tipo:'conversao'};
+    if(!folhaSoftclyn()) return;
+    var SC=window.SoftclynReceituario, docs=docsPrincipais();
+    if(!docs.length){ msg('Marque pelo menos um item na lista.'); return; }
+    var par=docs[0].par, opts={tipo:docs[0].tipo};
     copiarTextoSimples(SC.textoPuro(par,opts), SC.htmlSimples(par,opts), 'Copiado (HTML simples). Cole no Softclyn.');
   });
   var trocarLocalDoc=trocarLocal;

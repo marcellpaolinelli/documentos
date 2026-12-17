@@ -49,7 +49,7 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   const listar=d=>E(`(async function(){var out=[];for await (var e of window.__dirs[${JSON.stringify(d)}].values()){out.push(e.name);}return out.sort();})()`);
   const conteudo=async(d,n)=>E(`(async function(){try{return await (await (await window.__dirs[${JSON.stringify(d)}].getFileHandle(${JSON.stringify(n)})).getFile()).text();}catch(e){return null;}})()`);
   const escrever=async(d,n,txt)=>E(`(async function(){var fh=await window.__dirs[${JSON.stringify(d)}].getFileHandle(${JSON.stringify(n)},{create:true});var w=await fh.createWritable();await w.write(${JSON.stringify(txt)});await w.close();})()`);
-  const porNome=async(n)=>E(`(function(){var ps=[...document.querySelectorAll('#editor p')];var p=ps.find(p=>/^NOME:/.test(p.textContent));p.textContent='NOME: '+${JSON.stringify(n)};p.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  const porNome=async(n)=>E(`(function(){var ps=[...document.querySelectorAll('#editor p')];var p=ps.find(p=>/^NOME:/.test(p.textContent));if(!p)return;/* t178: Imesp e Mais Saúde no Padrão Softclyn não têm NOME: */p.textContent='NOME: '+${JSON.stringify(n)};p.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const idb=()=>E(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var db=q.result;var st=db.transaction('config').objectStore('config');var k=st.getAllKeys(),v=st.getAll();var o={};k.onsuccess=()=>{v.onsuccess=()=>{k.result.forEach((kk,i)=>{o[kk]=v.result[i]&&v.result[i].kind==='directory'?v.result[i].name:typeof v.result[i];});r(o);};};};})`);
   const idbPut=async(k,d)=>E(`(async function(){var h=window.__dirs[${JSON.stringify(d)}];await new Promise((res,rej)=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var tx=q.result.transaction('config','readwrite');tx.objectStore('config').put(h,${JSON.stringify(k)});tx.oncomplete=res;tx.onerror=rej;};});})()`);
   const idbDel=async(ks)=>E(`new Promise((res,rej)=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var tx=q.result.transaction('config','readwrite');var st=tx.objectStore('config');${JSON.stringify(ks)}.forEach(k=>st.delete(k));tx.oncomplete=()=>res(true);tx.onerror=rej;};})`);
@@ -87,8 +87,10 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   ok(!Object.keys(db).some(k=>/^pasta:(?!congonhal:)/.test(k)),'nenhuma chave criada para outros locais antes de escolher: '+Object.keys(db).join());
   // salvar em outro local sem pasta → download, nada vai para a pasta de Congonhal
   await local('imesp'); await tela('receituarios'); await porNome('P. EXEMPLO'); await sleep(100);
+  // t178: em Imesp e Mais Saúde (Padrão Softclyn) a receita não tem NOME:; o Word sai como receita-dd-mm-aaaa.docx
+  const NSC_BASE=await E('"receita-"+SoftclynReceituario.dataHoje().replace(/\\//g,"-")'), NSC=NSC_BASE+'.docx', NSC2=NSC_BASE+' (2).docx';
   await E(`window.__ultimoDownload=null`); await salvar();
-  ok((await E(`window.__ultimoDownload`))==='P. EXEMPLO.docx' && (await listar('CongReceitas')).length===0,'Imesp sem pasta: arquivo baixado e nada gravado na pasta de Congonhal');
+  ok((await E(`window.__ultimoDownload`))===NSC && (await listar('CongReceitas')).length===0,'Imesp sem pasta: arquivo baixado e nada gravado na pasta de Congonhal');
 
   console.log('# 3. escolher pastas próprias em outros locais e trocar de local');
   await local('imesp'); await tela('receituarios');
@@ -119,20 +121,20 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   ok(!(await dlgAberto()) && JSON.stringify(await listar('CongReceitas'))==='["P. EXEMPLO.docx"]','Congonhal: receita salva em CongReceitas: '+JSON.stringify(await listar('CongReceitas')));
   await local('imesp');
   await salvar();
-  ok(!(await dlgAberto()) && JSON.stringify(await listar('ImespReceitas'))==='["P. EXEMPLO.docx"]','Imesp: mesmo nome é novo na pasta do Imesp, sem diálogo: '+JSON.stringify(await listar('ImespReceitas')));
-  await escrever('ImespReceitas','P. EXEMPLO.docx','IMESP ANTIGO');
+  ok(!(await dlgAberto()) && JSON.stringify(await listar('ImespReceitas'))===JSON.stringify([NSC]),'Imesp: mesmo nome é novo na pasta do Imesp, sem diálogo: '+JSON.stringify(await listar('ImespReceitas')));
+  await escrever('ImespReceitas',NSC,'IMESP ANTIGO');
   await salvar();
   ok(await dlgAberto() && (await E(`document.getElementById('dlg-pasta').textContent`))==='ImespReceitas','Imesp: nome repetido abre o diálogo da pasta do Imesp');
   await resp('dlg-cancelar');
-  ok((await conteudo('ImespReceitas','P. EXEMPLO.docx'))==='IMESP ANTIGO','Cancelar não grava');
+  ok((await conteudo('ImespReceitas',NSC))==='IMESP ANTIGO','Cancelar não grava');
   await salvar(); await resp('dlg-novo');
-  ok(JSON.stringify(await listar('ImespReceitas'))==='["P. EXEMPLO (2).docx","P. EXEMPLO.docx"]','Salvar como novo na pasta do Imesp: '+JSON.stringify(await listar('ImespReceitas')));
-  await escrever('ImespReceitas','P. EXEMPLO.docx','IMESP ANTIGO');
+  ok(JSON.stringify(await listar('ImespReceitas'))===JSON.stringify([NSC2,NSC]),'Salvar como novo na pasta do Imesp: '+JSON.stringify(await listar('ImespReceitas')));
+  await escrever('ImespReceitas',NSC,'IMESP ANTIGO');
   await salvar(); await resp('dlg-substituir');
-  ok((await conteudo('ImespReceitas','P. EXEMPLO.docx'))!=='IMESP ANTIGO' && (await listar('ImespReceitas')).length===2,'Substituir na pasta do Imesp');
+  ok((await conteudo('ImespReceitas',NSC))!=='IMESP ANTIGO' && (await listar('ImespReceitas')).length===2,'Substituir na pasta do Imesp');
   ok(JSON.stringify(await listar('CongReceitas'))==='["P. EXEMPLO.docx"]','pasta de Congonhal não recebeu nada do Imesp: '+JSON.stringify(await listar('CongReceitas')));
   await local('mais-saude'); await E(`window.__ultimoDownload=null`); await salvar();
-  ok((await E(`window.__ultimoDownload`))==='P. EXEMPLO.docx' && !(await dlgAberto()),'Mais Saúde sem pasta: download normal');
+  ok((await E(`window.__ultimoDownload`))===NSC && !(await dlgAberto()),'Mais Saúde sem pasta: download normal');
 
   console.log('# 5. recarregar mantém a pasta de cada local');
   await local('imesp'); await recarregar();

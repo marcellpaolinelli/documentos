@@ -8,7 +8,7 @@ const path = require('path');
 const TR = require('../src/transcritor-logica.js');
 
 const PORT = 9333;
-const SITE_PORT = 8765;
+const SITE_PORT = +(process.env.CE_HTTP || 8765); // t178: porta configurável (8765 pode estar em uso por outro processo da máquina)
 const OUT = '/tmp/docx-out';
 const SITE_DIR = path.join(__dirname, '..');
 const SITE = 'http://127.0.0.1:' + SITE_PORT + '/documentos/';
@@ -620,7 +620,7 @@ async function waitPort() {
       swInfo=await esperarSW();
     }
     if(!swInfo||!swInfo.ok) throw new Error('SW não ficou pronto: '+JSON.stringify(swInfo));
-    if(swInfo.keys.join()!=='documentos-v20') throw new Error('caches esperados só documentos-v20: '+swInfo.keys.join());
+    if(swInfo.keys.join()!=='documentos-v21') throw new Error('caches esperados só documentos-v21: '+swInfo.keys.join());
     if(!/\/documentos\/sw\.js$/.test(swInfo.script||'')) throw new Error('escopo inesperado do SW: '+swInfo.script);
     const vazou=await evalFn(`(async function(){
       var keys=await caches.keys();

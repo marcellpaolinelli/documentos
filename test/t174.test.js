@@ -131,7 +131,7 @@ const AMOSTRAS=[
   await ev('Emulation.clearDeviceMetricsOverride');await sleep(300);
   await E('document.getElementById("aba-receituarios").click()');await sleep(300);
   ok(await vis('#bcopy'),'Copiar continua nas outras abas (Receituários)');
-  ok(!(await vis('#bcopyhtml')),'Copiar HTML simples só na Conversão');
+  ok(await vis('#bcopyhtml'),'t178: Copiar Softclyn também nas outras abas de Imesp/Mais Saúde');
   ok(!(await vis('#banexar')),'Anexar exame só na Conversão');
   await E('document.getElementById("aba-prevent").click()');await sleep(300);
   await E('document.getElementById("aba-conversao").click()');await sleep(300);
@@ -195,8 +195,8 @@ const AMOSTRAS=[
 
   console.log('# 5. outras abas não mudam e LGPD');
   await E('document.getElementById("aba-exames").click()');await sleep(300);
-  ok(await vis('#page .hdr'),'timbre volta nas outras abas');
-  ok(/NOME:/.test(await folha()),'Exames continua com NOME: (rótulos só saem na Conversão)');
+  ok(!(await vis('#page .hdr')),'t178: Imesp/Mais Saúde sem timbre também nas outras abas');
+  ok(!/NOME:/.test(await folha()),'t178: Exames sem NOME: em Imesp/Mais Saúde (Padrão Softclyn)');
   const st=await E('JSON.stringify({l:Object.keys(localStorage),s:Object.keys(sessionStorage),c:document.cookie})');
   const ks=JSON.parse(st); const todas=ks.l.concat(ks.s);
   ok(todas.every(k=>/^documentos-(logado|local-sessao|ultimo-local|sessao-persistente)$/.test(k)) && !ks.c, 'storage só com login/local: '+todas.join(','));
