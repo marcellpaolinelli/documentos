@@ -56,3 +56,21 @@ Site de arquivo único (`index.html`, sem backend). Tudo roda no navegador; nada
 - A aba não é um tipo de documento: esconde a folha, o Tipo e os botões Copiar, Word, pasta e Imprimir; o "Limpar" da barra limpa o Prevent. Nada é gravado (sem localStorage, sessionStorage ou cookies).
 - Testes: `node test/t165.test.js` (Chrome, desktop e 390 px, gera as prévias `previas/t165-*.png`). Os testes de abas do t141 e do chrome-editor passaram a esperar a aba nova.
 - Cache do service worker: `documentos-v17`.
+
+
+## t172 (prévia local, não publicado): login "Manter conectado por 6 h", Sair e senha salva pelo navegador (cache documentos-v19)
+- Caixa **"Manter conectado por 6 h"** na tela de login, marcada por padrão.
+  - Marcada, com login certo: grava em `localStorage` a chave `documentos-sessao-persistente` = `{"logado":true,"expira":<hora do login + 6 h, em ms>,"local":<id do local ou null>}`.
+  - A janela é fixa a partir do login e não se renova com o uso.
+  - Ao abrir o site sem sessão na aba: se a chave existe e não venceu, pula o login. Vai direto ao app com o local salvo, ou à tela Locais se nenhum local foi escolhido.
+  - Se venceu, a chave é apagada e o login é pedido. Isso vale também com a página aberta: a validade é conferida a cada minuto e ao voltar para a aba.
+  - Desmarcada: comportamento anterior, só `sessionStorage` (fechar a aba encerra).
+- **Sair** (barra e tela de locais) apaga a sessão da aba e a chave persistente e volta ao login. O usuário `marcell` volta preenchido.
+- **Salvar a senha pelo navegador:** formulário real com `name="username"`, `autocomplete="username"` e valor `marcell`, e senha com `autocomplete="current-password"`. O envio é real, com `preventDefault`.
+  - Depois do login certo, chama `navigator.credentials.store(new PasswordCredential(form))` quando o navegador tem essa API. Se não tiver, ou se falhar, segue sem aviso.
+  - O formulário continua no DOM, só escondido por CSS.
+- **LGPD / armazenamento:**
+  - `localStorage` guarda só `documentos-ultimo-local` (último local usado) e `documentos-sessao-persistente` (flag de logado, validade e local da sessão de 6 h).
+  - `sessionStorage` guarda só `documentos-logado` e `documentos-local-sessao`.
+  - Nunca há senha, hash de senha nem dado de paciente. Sem cookies.
+- Testes: `node test/t172.test.js`. Gera as prévias `previas/t172-*.png`.

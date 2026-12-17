@@ -354,7 +354,7 @@ async function waitPort() {
     await ev('Runtime.evaluate', { expression: 'window.scrollTo(0,0)' });
     await shot('interface-nome-receita.png');
 
-    const temStorage=await evalFn(`(function(){try{var ks=Object.keys(localStorage).map(k=>'l:'+k+'='+localStorage.getItem(k)).concat(Object.keys(sessionStorage).map(k=>'s:'+k+'='+sessionStorage.getItem(k)));return ks.filter(k=>!/^(l:documentos-ultimo-local=(congonhal|integra|imesp|mais-saude|pronto-atendimento)|s:documentos-logado=1|s:documentos-local-sessao=(congonhal|integra|imesp|mais-saude|pronto-atendimento))$/.test(k)).length;}catch(e){return 0;}})()`);
+    const temStorage=await evalFn(`(function(){try{var ks=Object.keys(localStorage).map(k=>'l:'+k+'='+localStorage.getItem(k)).concat(Object.keys(sessionStorage).map(k=>'s:'+k+'='+sessionStorage.getItem(k)));return ks.filter(k=>!/^(l:documentos-ultimo-local=(congonhal|integra|imesp|mais-saude|pronto-atendimento)|s:documentos-logado=1|s:documentos-local-sessao=(congonhal|integra|imesp|mais-saude|pronto-atendimento)|l:documentos-sessao-persistente=.*)$/.test(k)).length;}catch(e){return 0;}})()`);
     if(temStorage) throw new Error('não deveria gravar nome em storage: '+temStorage); // t147: só flag de login e local
 
     // Limpar zera o nome da sessão e as folhas salvas (estado da página recém-aberta)
@@ -620,7 +620,7 @@ async function waitPort() {
       swInfo=await esperarSW();
     }
     if(!swInfo||!swInfo.ok) throw new Error('SW não ficou pronto: '+JSON.stringify(swInfo));
-    if(swInfo.keys.join()!=='documentos-v18') throw new Error('caches esperados só documentos-v18: '+swInfo.keys.join());
+    if(swInfo.keys.join()!=='documentos-v19') throw new Error('caches esperados só documentos-v19: '+swInfo.keys.join());
     if(!/\/documentos\/sw\.js$/.test(swInfo.script||'')) throw new Error('escopo inesperado do SW: '+swInfo.script);
     const vazou=await evalFn(`(async function(){
       var keys=await caches.keys();

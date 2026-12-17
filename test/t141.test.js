@@ -128,7 +128,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   ok((await rotulo())==='Pasta do risco cirúrgico: Riscos | Trocar pasta','após recarregar, pasta do risco mantida: '+await rotulo());
   const keys=await E(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var g=q.result.transaction('config').objectStore('config').getAllKeys();g.onsuccess=()=>r(g.result.join());};})`);
   ok(keys.split(',').every(k=>/^pasta(:[a-z-]+){1,2}$/.test(k)) && keys.split(',').includes('pasta:congonhal:receita'),'IndexedDB só com handles de pasta, por local e tela: '+keys);
-  ok((await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k=>!/^documentos-(logado|local-sessao|ultimo-local)$/.test(k)).length+'/'+document.cookie`))==='0/','storage só com login/local; sem cookies');
+  ok((await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k=>!/^documentos-(logado|local-sessao|ultimo-local|sessao-persistente)$/.test(k)).length+'/'+document.cookie`))==='0/','storage só com login/local; sem cookies');
   // permissão "prompt": deve pedir de novo ao salvar
   await E(`window.__pediu=0;FileSystemHandle.prototype.queryPermission=async function(){return 'prompt';};FileSystemHandle.prototype.requestPermission=async function(){window.__pediu++;return 'granted';};`);
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(200);

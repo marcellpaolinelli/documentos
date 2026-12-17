@@ -176,6 +176,8 @@ html:not(.t147-login) #tela-login,html:not(.t147-locais) #tela-locais{display:no
 .t147-cartao button.entrar{width:100%;margin-top:18px;border:0;border-radius:6px;background:var(--g);color:#fff;font:inherit;font-weight:600;font-size:16px;padding:11px;cursor:pointer}
 .t147-cartao button.entrar[disabled]{opacity:.6;cursor:progress}
 #login-erro{min-height:1.2em;margin:10px 0 0;color:#b3261e;font-size:13px;font-weight:600}
+.t172-manter{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;font-weight:500;cursor:pointer}
+.t147-cartao .t172-manter input{width:18px;height:18px;margin:0;accent-color:var(--g);flex:none}
 .t147-prov{margin:14px 0 0;font-size:12px;color:#8a5a00;background:#fff6df;border:1px solid #f0dca0;border-radius:6px;padding:6px 8px}
 #tela-locais .t147-cartao{max-width:440px}
 .locais-lista{display:flex;flex-direction:column;gap:10px}
@@ -205,9 +207,10 @@ html.t147-login body>#painel-prevent,html.t147-locais body>#painel-prevent{displ
     <h1>Documentos</h1>
     <p class="sub">Entre com seu usuário e senha.</p>
     <label for="login-usuario">Usuário</label>
-    <input id="login-usuario" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <input id="login-usuario" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="marcell" required>
     <label for="login-senha">Senha</label>
     <input id="login-senha" name="password" type="password" autocomplete="current-password" required>
+    <label class="t172-manter" for="login-manter"><input id="login-manter" name="manter" type="checkbox" checked> Manter conectado por 6 h</label>
     <button type="submit" class="entrar" id="login-entrar">Entrar</button>
     <p id="login-erro" role="alert" aria-live="polite"></p>
     <p class="t147-prov" id="login-provisoria" hidden>Senha provisória de teste: a senha definitiva ainda não foi configurada.</p>
@@ -1378,13 +1381,37 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
 <script>
 /* t147: login simples no navegador (sem servidor) e tela Locais de Atendimento.
    sessionStorage guarda só a flag de logado e o local escolhido nesta sessão; localStorage guarda só o último local (não é dado de paciente).
-   Nenhum dado de paciente é gravado. */
+   Nenhum dado de paciente é gravado.
+   t172: "Manter conectado por 6 h" (marcado por padrão). Marcado e login certo: localStorage 'documentos-sessao-persistente' =
+   {"logado":true,"expira":<login + 6 h, em ms>,"local":<id ou null>}. Janela fixa a partir do login (não renova com o uso).
+   Senha e hash nunca vão para o armazenamento. */
 (function(){
   var L=window.LOGIN_CFG||{}, $=function(i){return document.getElementById(i);}, raiz=document.documentElement;
   var K_LOGADO='documentos-logado', K_LOCAL_SESSAO='documentos-local-sessao', K_ULTIMO='documentos-ultimo-local';
+  var K_PERSIST='documentos-sessao-persistente', SEIS_HORAS=6*60*60*1000;
+  function agora(){ return Date.now(); }
+  function lerPersistente(){
+    var txt=ls(function(s){ return s.getItem(K_PERSIST); });
+    if(!txt) return null;
+    var o=null; try{ o=JSON.parse(txt); }catch(e){ o=null; }
+    if(!o || o.logado!==true || typeof o.expira!=='number' || !(o.expira>agora())){ apagarPersistente(); return null; }
+    return o;
+  }
+  function apagarPersistente(){ ls(function(s){ s.removeItem(K_PERSIST); }); }
+  function gravarPersistente(inicio, local){ ls(function(s){ s.setItem(K_PERSIST, JSON.stringify({logado:true, expira:inicio+SEIS_HORAS, local:local||null})); }); }
+  function atualizarLocalPersistente(id){ var p=lerPersistente(); if(p) gravarPersistente(p.expira-SEIS_HORAS, id); }
   function ss(f){ try{ return f(window.sessionStorage); }catch(e){ return null; } }
   function ls(f){ try{ return f(window.localStorage); }catch(e){ return null; } }
-  function logado(){ return ss(function(s){ return s.getItem(K_LOGADO)==='1'; })===true; }
+  function logado(){
+    // sessão persistente vencida encerra também a sessão da aba (mesmo com a página aberta ou recarregada)
+    if(ls(function(s){ return s.getItem(K_PERSIST); }) && !lerPersistente()){ ss(function(s){ s.removeItem(K_LOGADO); s.removeItem(K_LOCAL_SESSAO); }); return false; }
+    if(ss(function(s){ return s.getItem(K_LOGADO)==='1'; })===true) return true;
+    // sessão da aba não existe (aba fechada e reaberta): vale a sessão persistente, se não venceu
+    var p=lerPersistente();
+    if(!p) return false;
+    ss(function(s){ s.setItem(K_LOGADO,'1'); if(p.local && Receituario.local(p.local)) s.setItem(K_LOCAL_SESSAO,p.local); });
+    return true;
+  }
   function mostrar(qual){
     raiz.classList.toggle('t147-login', qual==='login');
     raiz.classList.toggle('t147-locais', qual==='locais');
@@ -1402,14 +1429,26 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
     return dif===0;
   }
   function usuarioConfere(u){ return String(u||'').trim().toLowerCase()===String(L.usuario||'').toLowerCase(); }
+  /* t172: pede ao navegador para guardar a senha (Chrome; Safari não tem esta API). A senha ainda está no formulário aqui. */
+  async function oferecerSalvarSenha(form){
+    try{
+      if(!window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return false;
+      await navigator.credentials.store(new PasswordCredential(form));
+      return true;
+    }catch(e){ return false; }
+  }
   $('form-login').addEventListener('submit', async function(ev){
     ev.preventDefault();
+    var form=ev.currentTarget||$('form-login');
     var bt=$('login-entrar'); bt.disabled=true; $('login-erro').textContent='';
     try{
       var okU=usuarioConfere($('login-usuario').value);
       var okS=await senhaConfere($('login-senha').value);
       if(okU&&okS){
+        var inicio=agora();
+        await oferecerSalvarSenha(form);
         ss(function(s){ s.setItem(K_LOGADO,'1'); s.removeItem(K_LOCAL_SESSAO); });
+        if($('login-manter').checked) gravarPersistente(inicio, null); else apagarPersistente();
         $('login-senha').value='';
         mostrar('locais'); // depois do login, sempre a tela Locais de Atendimento
       } else {
@@ -1423,7 +1462,8 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
   });
   function sair(){
     ss(function(s){ s.removeItem(K_LOGADO); s.removeItem(K_LOCAL_SESSAO); });
-    $('login-usuario').value='';
+    apagarPersistente();
+    $('login-usuario').value=String(L.usuario||'');
     mostrar('login');
   }
   function ultimoLocal(){ var u=ls(function(s){ return s.getItem(K_ULTIMO); }); return (u&&Receituario.local(u))?u:null; }
@@ -1448,6 +1488,7 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
     if(window.DocumentosLocal) DocumentosLocal.trocar(id);
     ss(function(s){ s.setItem(K_LOCAL_SESSAO,id); });
     ls(function(s){ s.setItem(K_ULTIMO,id); });
+    atualizarLocalPersistente(id);
     mostrar('app');
   }
   $('locais-voltar').addEventListener('click', function(){ mostrar('app'); });
@@ -1457,13 +1498,22 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
   if(L.provisoria) $('login-provisoria').hidden=false;
 
   // estado inicial
+  // t172: se a sessão persistente vencer com a página aberta, volta ao login (confere a cada minuto e ao voltar para a aba)
+  function conferirValidade(){
+    if(ss(function(s){ return s.getItem(K_LOGADO)==='1'; })!==true) return;
+    var txt=ls(function(s){ return s.getItem(K_PERSIST); });
+    if(!txt) return; // sessão só da aba
+    if(!lerPersistente()){ ss(function(s){ s.removeItem(K_LOGADO); s.removeItem(K_LOCAL_SESSAO); }); mostrar('login'); }
+  }
+  setInterval(conferirValidade, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) conferirValidade(); });
   if(!logado()) mostrar('login');
   else {
     var ls_=ss(function(s){ return s.getItem(K_LOCAL_SESSAO); });
     if(ls_ && Receituario.local(ls_)){ if(window.DocumentosLocal) DocumentosLocal.trocar(ls_); mostrar('app'); }
     else mostrar('locais');
   }
-  window.DocumentosAcesso={ logado:logado, sair:sair, tela:function(){ return raiz.classList.contains('t147-login')?'login':(raiz.classList.contains('t147-locais')?'locais':'app'); } };
+  window.DocumentosAcesso={ conferirValidade:conferirValidade, logado:logado, sair:sair, tela:function(){ return raiz.classList.contains('t147-login')?'login':(raiz.classList.contains('t147-locais')?'locais':'app'); } };
 })();
 </script>
 <script>

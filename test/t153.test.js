@@ -184,7 +184,7 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
 
   console.log('# 8. armazenamento');
   const ks=await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).join()`);
-  ok(ks.split(',').every(k=>/^documentos-(logado|local-sessao|ultimo-local)$/.test(k)) && (await E(`document.cookie`))==='','storage só com login/local; sem cookies: '+ks);
+  ok(ks.split(',').every(k=>/^documentos-(logado|local-sessao|ultimo-local|sessao-persistente)$/.test(k)) && (await E(`document.cookie`))==='','storage só com login/local; sem cookies: '+ks);
   ok(erros.length===0,'sem erros de JavaScript '+erros.join(' / '));
   console.log(`\nt153: ${oks} ok, ${falhas} falha(s)`);
   process.exitCode=falhas?1:0;

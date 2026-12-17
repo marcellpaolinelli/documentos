@@ -49,7 +49,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await E(`sessionStorage.clear();localStorage.clear()`); await recarregar();
   ok(await tela()==='login','abre na tela de login');
   ok(await visivel('#login-usuario') && await visivel('#login-senha') && !(await visivel('header.bar')) && !(await visivel('#page')),'login antes de tudo: app escondido');
-  ok((await E(`[...document.querySelectorAll('#form-login label')].map(l=>l.textContent).join('|')`))==='Usuário|Senha','campos Usuário e Senha');
+  ok((await E(`[...document.querySelectorAll('#form-login label')].map(l=>l.textContent.trim()).join('|')`))==='Usuário|Senha|Manter conectado por 6 h','campos Usuário, Senha e Manter conectado (t172)');
   ok((await E(`document.getElementById('login-provisoria').hidden`))===!cfg.provisoria,'aviso de senha provisória só quando provisória');
   await shot('t147-login-desktop.png');
   await entrar('marcell','senha-errada-qualquer'); 
@@ -164,7 +164,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 6. celular 390px');
   await ev('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
-  await abrir(); await E(`sessionStorage.clear()`); await recarregar();
+  await abrir(); await E(`sessionStorage.clear();localStorage.removeItem('documentos-sessao-persistente')`); await recarregar();
   ok(await tela()==='login','celular: login');
   const semRol=async t=>{const m=await E(`({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth})`);ok(m.sw<=m.cw+1,t+' sem rolagem horizontal '+JSON.stringify(m));};
   await semRol('login');
@@ -190,12 +190,12 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 7. prévias desktop restantes');
   await ev('Emulation.clearDeviceMetricsOverride');
-  await abrir(); await E(`sessionStorage.clear()`); await recarregar();
+  await abrir(); await E(`sessionStorage.clear();localStorage.removeItem('documentos-sessao-persistente')`); await recarregar();
   await entrar('marcell',SENHA);
   await E(`document.querySelector('#locais-lista button[data-local=mais-saude]').click()`);await sleep(300);
   await shot('t147-documento-mais-saude-desktop.png');
   const ks=await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).join()`);
-  ok(ks.split(',').every(k=>/^documentos-(logado|local-sessao|ultimo-local)$/.test(k)),'storage só com login/local: '+ks);
+  ok(ks.split(',').every(k=>/^documentos-(logado|local-sessao|ultimo-local|sessao-persistente)$/.test(k)),'storage só com login/local: '+ks);
   ok(erros.length===0,'sem erros de JavaScript '+erros.join(' / '));
   console.log(`\nt147: ${oks} ok, ${falhas} falha(s)`);
   process.exitCode=falhas?1:0;
