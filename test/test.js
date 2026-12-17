@@ -185,12 +185,18 @@ ok(/caches\.delete/.test(sw),'apaga caches antigos');
 ok(/TIMEOUT\s*=\s*3000/.test(sw),'timeout de 3s');
 ok(/cache:\s*['"]no-store['"]/.test(sw),'fetch ignora cache HTTP');
 ok(!/localStorage/.test(sw)&&!/sessionStorage/.test(sw),'SW sem storage');
-ok(/documentos-v14/.test(sw)&&!/documentos-v13/.test(sw),'versão do cache atualizada');
+ok(/documentos-v18/.test(sw)&&!/documentos-v17/.test(sw),'versão do cache atualizada');
 ok(/index\.html/.test(sw)&&/manifest\.json/.test(sw));
 const tplSw=fs.readFileSync(path.join(__dirname,'../src/tpl.html'),'utf8');
 ok(/serviceWorker\.register\(\s*['"]\.\/sw\.js['"]\s*,\s*\{\s*scope:\s*['"]\.\/['"]\s*\}/.test(tplSw),'registro com escopo relativo');
 ok(/rel="manifest"/.test(tplSw));
-ok(!/localStorage/.test(tplSw)&&!/sessionStorage/.test(tplSw),'UI sem storage');
+// t147: storage só para a flag de login (sessionStorage) e o local escolhido (sessionStorage/localStorage); nada de paciente
+{
+  const usos=[...tplSw.matchAll(/(?<![\w.])s\.(getItem|setItem|removeItem|clear|key)\(([^)]*)\)/g)].map(m=>'s.'+m[1]+'('+m[2].trim()+')');
+  const permitidos=/^s\.(getItem|setItem|removeItem)\(K_(LOGADO|LOCAL_SESSAO|ULTIMO)(,.*)?\)$/;
+  ok(usos.length>0&&usos.every(u=>permitidos.test(u)),'storage só login/local: '+usos.join(' '));
+  ok(/K_LOGADO='documentos-logado'/.test(tplSw)&&/K_LOCAL_SESSAO='documentos-local-sessao'/.test(tplSw)&&/K_ULTIMO='documentos-ultimo-local'/.test(tplSw),'chaves de storage do login/local');
+}
 const man=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.json'),'utf8'));
 ok(man.name==='Documentos'&&man.short_name==='Documentos','manifest nome');
 ok(man.start_url==='./'&&(man.scope==='./'||man.scope==='/documentos/'));

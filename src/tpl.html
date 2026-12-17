@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="t147-login">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -38,8 +38,8 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 .stage{display:flex;justify-content:center;padding:24px 16px 48px}
 .page{width:210mm;min-height:297mm;background:#fff;box-shadow:0 4px 24px #0003;position:relative;padding:0 14.98mm 22.51mm 15.01mm;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;color:#000;text-align:left}
 .hdr{padding-top:4.99mm;height:34.5mm;position:relative;margin:0 -14.98mm 0 -15.01mm;pointer-events:none;user-select:none}
-.hdr .l1{position:absolute;left:15.01mm;top:19.5mm;margin-top:-14mm;width:54.79mm;height:18.01mm;background:url(@@LOGO@@) 0 0/100% 100% no-repeat}
-.hdr .l2{position:absolute;left:78mm;top:12.2mm;width:68.81mm;height:15.35mm;background:url(@@END@@) -50.47mm -2.19mm/119.28mm 22.18mm no-repeat}
+.hdr .l1{position:absolute;left:15.01mm;top:19.5mm;margin-top:-14mm;width:54.79mm;height:18.01mm;background:var(--timbre-logo,url(@@LOGO@@)) 0 0/100% 100% no-repeat}
+.hdr .l2{position:absolute;left:78mm;top:12.2mm;width:68.81mm;height:15.35mm;background:var(--timbre-end,url(@@END@@)) -50.47mm -2.19mm/119.28mm 22.18mm no-repeat}
 .hdr .ln{position:absolute;left:14.9mm;top:34.5mm;width:181.5mm;height:.26mm;background:#a0a0a0}
 #editor,.editor-imp{outline:none;padding-top:calc(6mm + 18pt);min-height:48mm;caret-color:#1c2421}
 #editor p,.editor-imp p,#data,.data-imp{margin:0;line-height:1;text-transform:uppercase;min-height:1em;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-align:left}
@@ -162,9 +162,65 @@ body.pilha-ativa #page{display:none}
   #page,#pilha{zoom:var(--esc-folha,1);align-self:center}
   #pilha{align-items:center}
 }
+/* t147: tela de login e tela Locais de Atendimento */
+html.t147-login body>header,html.t147-login body>.stage,html.t147-login body>.dlg-fundo,html.t147-login #tela-locais,
+html.t147-locais body>header,html.t147-locais body>.stage,html.t147-locais body>.dlg-fundo,html.t147-locais #tela-login{display:none!important}
+html:not(.t147-login) #tela-login,html:not(.t147-locais) #tela-locais{display:none!important}
+.t147-tela{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#dfe5e2}
+.t147-cartao{background:#fff;border-radius:12px;box-shadow:0 4px 24px #0003;width:100%;max-width:380px;padding:26px 24px 24px}
+.t147-cartao h1{margin:0 0 4px;font-size:22px;color:var(--g)}
+.t147-cartao p.sub{margin:0 0 18px;font-size:13px;color:#556}
+.t147-cartao label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+.t147-cartao input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #b9c7c1;border-radius:6px}
+.t147-cartao input:focus{outline:2px solid var(--g);outline-offset:1px}
+.t147-cartao button.entrar{width:100%;margin-top:18px;border:0;border-radius:6px;background:var(--g);color:#fff;font:inherit;font-weight:600;font-size:16px;padding:11px;cursor:pointer}
+.t147-cartao button.entrar[disabled]{opacity:.6;cursor:progress}
+#login-erro{min-height:1.2em;margin:10px 0 0;color:#b3261e;font-size:13px;font-weight:600}
+.t147-prov{margin:14px 0 0;font-size:12px;color:#8a5a00;background:#fff6df;border:1px solid #f0dca0;border-radius:6px;padding:6px 8px}
+#tela-locais .t147-cartao{max-width:440px}
+.locais-lista{display:flex;flex-direction:column;gap:10px}
+.locais-lista button{border:1px solid #cfe0d9;border-radius:8px;background:#eef4f1;color:var(--g);font:inherit;font-weight:600;font-size:16px;padding:14px 16px;text-align:left;cursor:pointer}
+.locais-lista button:hover,.locais-lista button:focus-visible{background:var(--g);color:#fff;outline:none}
+.locais-lista button small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+.locais-rodape{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.locais-rodape button,.local-ativo button,#bsair{border:1px solid #ffffffaa;background:transparent;color:#fff;border-radius:6px;font:inherit;font-size:12px;font-weight:600;padding:7px 10px;cursor:pointer}
+.locais-rodape button{border-color:#b9c7c1;color:var(--g)}
+.local-ativo{display:flex;align-items:center;gap:6px;font-size:12px}
+.local-ativo #local-nome{font-weight:600;white-space:nowrap}
+.local-ativo .prov{opacity:.85;font-size:11px}
+@media screen and (max-width:768px){.local-ativo{flex-wrap:wrap}.t147-tela{align-items:flex-start;padding-top:calc(32px + env(safe-area-inset-top,0px))}}
+@media print{#tela-login,#tela-locais,.local-ativo,#bsair{display:none!important}}
+/* t165: aba Escore Prevent (módulo em src/prevent/; estilos restritos a .ep) */
+@@PREVENT_CSS@@
+#painel-prevent{display:none}
+body.modo-prevent #painel-prevent{display:block}
+body.modo-prevent .stage,body.modo-prevent #tipo-wrap,body.modo-prevent #bposo,body.modo-prevent #bcopy,body.modo-prevent #bdocx,body.modo-prevent #pasta-wrap,body.modo-prevent #bprint{display:none!important}
+html.t147-login body>#painel-prevent,html.t147-locais body>#painel-prevent{display:none!important}
+@media print{body.modo-prevent .bar,body.modo-prevent .ep-copia-barra{display:none!important}body.modo-prevent{background:#fff!important}}
 </style>
 </head>
 <body>
+<div class="t147-tela" id="tela-login">
+  <form class="t147-cartao" id="form-login" autocomplete="on" novalidate>
+    <h1>Documentos</h1>
+    <p class="sub">Entre com seu usuário e senha.</p>
+    <label for="login-usuario">Usuário</label>
+    <input id="login-usuario" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="login-senha">Senha</label>
+    <input id="login-senha" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="entrar" id="login-entrar">Entrar</button>
+    <p id="login-erro" role="alert" aria-live="polite"></p>
+    <p class="t147-prov" id="login-provisoria" hidden>Senha provisória de teste: a senha definitiva ainda não foi configurada.</p>
+  </form>
+</div>
+<div class="t147-tela" id="tela-locais">
+  <div class="t147-cartao" role="dialog" aria-labelledby="locais-titulo">
+    <h1 id="locais-titulo">Locais de Atendimento</h1>
+    <p class="sub">Escolha o local para usar o timbre e a cidade dele nos documentos.</p>
+    <div class="locais-lista" id="locais-lista"></div>
+    <div class="locais-rodape"><button type="button" id="locais-voltar" hidden>Voltar</button><button type="button" id="locais-sair">Sair</button></div>
+  </div>
+</div>
 <header class="bar">
   <h1 title="Nada sai do seu navegador">Documentos</h1>
   <nav class="abas" id="abas" role="tablist" aria-label="Seções"></nav>
@@ -180,6 +236,8 @@ body.pilha-ativa #page{display:none}
     <button type="button" class="pri" id="bdocx">Baixar Word</button>
     <span class="pasta" id="pasta-wrap"><span id="pasta-rotulo"></span><button type="button" class="sec" id="bpasta" title="Escolhe a pasta onde os arquivos .docx desta tela serão salvos">Escolher pasta</button><span id="pasta-nome"></span></span>
     <button type="button" class="pri" id="bprint" title="Ctrl+P">Imprimir</button>
+    <span class="local-ativo" id="local-ativo"><span>Local:</span><span id="local-nome"></span><span class="prov" id="local-prov" hidden>(timbre provisório)</span><button type="button" id="btrocar-local" title="Volta à tela Locais de Atendimento">Trocar local</button></span>
+    <button type="button" class="sec" id="bsair" title="Encerra a sessão neste navegador">Sair</button>
   </div>
 </header>
 <div class="stage">
@@ -207,6 +265,9 @@ body.pilha-ativa #page{display:none}
   <div id="pilha" aria-label="Documentos selecionados"></div>
   <div id="impressao" aria-hidden="true"></div>
 </div>
+<div id="painel-prevent" role="tabpanel" aria-labelledby="aba-prevent">
+@@PREVENT_HTML@@
+</div>
 <div class="dlg-fundo" id="dlg-existe" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
     <h2 id="dlg-titulo">Arquivo já existe</h2>
@@ -222,8 +283,12 @@ body.pilha-ativa #page{display:none}
 <script>@@TRANSCRITOR@@</script>
 <script>@@NUMERICA@@</script>
 <script>@@CORE@@</script>
+<script>@@PREVENT_COEF@@</script>
+<script>@@PREVENT_LOGICA@@</script>
+<script>@@PREVENT_UI@@</script>
 <script>
 var ASSETS=@@ASSETS@@;
+var LOGIN_CFG=@@LOGIN@@;
 (function(){
   var R=Receituario,$=function(i){return document.getElementById(i)},ed=$('editor'),travado=false;
 
@@ -808,7 +873,7 @@ var ASSETS=@@ASSETS@@;
     return -1;
   }
   function fimDosBlocos(par, meds){
-    for(var i=0;i<par.length;i++) if(/^CONGONHAL,/.test(R.semMarcas(par[i]))) return i;
+    for(var i=0;i<par.length;i++) if(R.ehLinhaDataLocal(par[i])) return i;
     return par.length;
   }
   function desligarMed(par, tipoId, medId){
@@ -944,8 +1009,10 @@ var ASSETS=@@ASSETS@@;
   /* ---------- t97/t141: salvar .docx numa pasta escolhida por tela ---------- */
   // t141: cada tela tem a sua pasta padrão. Receita e risco cirúrgico têm pastas próprias;
   // o risco cirúrgico fica na aba Atendimentos, por isso a chave depende também do tipo.
-  var pastas={};            // chave da tela -> handle (ou null)
-  var legadoPasta=null;     // pasta única das versões anteriores (chave 'pasta'): usada só enquanto a tela não tiver pasta própria
+  // t153: pastas por local E por tela, chave IndexedDB 'pasta:<idLocal>:<tela>' (só o handle).
+  // Migração: 'pasta:<tela>' (t141) e a pasta única antiga ('pasta') passam a valer só para a Prefeitura de Congonhal.
+  // Os outros locais começam sem pasta e nunca herdam a de Congonhal.
+  var pastas={};            // '<idLocal>:<tela>' -> handle
   var IDB_NOME='documentos-config', IDB_STORE='config';
   var TELAS_PASTA={receita:'da receita',risco:'do risco cirúrgico',exames:'dos exames',atendimentos:'dos atendimentos',prescricoes:'das prescrições padrão',encaminhamentos:'dos encaminhamentos'};
   function chavePasta(){
@@ -954,7 +1021,9 @@ var ASSETS=@@ASSETS@@;
     if(abaAtual==='receituarios') return 'receita';
     return TELAS_PASTA[abaAtual]?abaAtual:'exames';
   }
-  function pastaDaTela(){ var k=chavePasta(); return pastas[k]||legadoPasta||null; }
+  function localPasta(){ return (window.Receituario && R.getLocal) ? R.getLocal() : 'congonhal'; }
+  function chaveLocalTela(){ return localPasta()+':'+chavePasta(); }
+  function pastaDaTela(){ return pastas[chaveLocalTela()]||null; }
   function idbAbrir(){
     return new Promise(function(res,rej){
       if(!window.indexedDB) return rej(new Error('sem indexedDB'));
@@ -979,22 +1048,22 @@ var ASSETS=@@ASSETS@@;
   function mostrarPasta(){
     var k=chavePasta(), h=pastaDaTela();
     $('pasta-rotulo').textContent='Pasta '+TELAS_PASTA[k]+':';
-    $('pasta-nome').textContent = h ? h.name + (pastas[k]?'':' (pasta anterior)') : 'nenhuma (o arquivo será baixado)';
-    $('bpasta').textContent = pastas[k] ? 'Trocar pasta' : 'Escolher pasta';
+    $('pasta-nome').textContent = h ? h.name : 'nenhuma (o arquivo será baixado)';
+    $('bpasta').textContent = h ? 'Trocar pasta' : 'Escolher pasta';
     $('bpasta').title='Escolhe a pasta onde os arquivos .docx '+TELAS_PASTA[k]+' serão salvos';
   }
   function suportaPasta(){ return typeof window.showDirectoryPicker==='function'; }
   async function escolherPasta(){
-    var k=chavePasta();
+    var k=chavePasta(), kl=chaveLocalTela();
     if(!suportaPasta()){ msg('Este navegador não permite escolher pasta; o arquivo será baixado normalmente.'); return null; }
     try{
-      var opt={mode:'readwrite',id:'documentos-pasta-'+k};
+      var opt={mode:'readwrite',id:'dp-'+localPasta().replace(/[^a-z]/g,'').slice(0,6)+'-'+k};
       var atual=pastaDaTela(); if(atual) opt.startIn=atual;
       var h;
       try{ h=await window.showDirectoryPicker(opt); }
       catch(e){ if(e&&e.name==='TypeError'){ delete opt.startIn; h=await window.showDirectoryPicker(opt); } else throw e; }
-      pastas[k]=h;
-      try{ await idbSet('pasta:'+k,h); }catch(e){}
+      pastas[kl]=h;
+      try{ await idbSet('pasta:'+kl,h); }catch(e){}
       mostrarPasta();
       msg('Pasta '+TELAS_PASTA[k]+' escolhida: '+h.name);
       return h;
@@ -1007,12 +1076,25 @@ var ASSETS=@@ASSETS@@;
   function carregarPastaSalva(){
     if(!suportaPasta()){ $('pasta-wrap').style.display='none'; return; }
     mostrarPasta();
-    var ks=Object.keys(TELAS_PASTA);
-    Promise.all([idbGet('pasta').catch(function(){return null;})].concat(ks.map(function(k){ return idbGet('pasta:'+k).catch(function(){return null; }); }))).then(function(r){
-      if(r[0]&&r[0].kind==='directory') legadoPasta=r[0];
-      ks.forEach(function(k,i){ if(r[i+1]&&r[i+1].kind==='directory') pastas[k]=r[i+1]; });
-      mostrarPasta();
-    }).catch(function(){});
+    var ks=Object.keys(TELAS_PASTA), locs=R.LOCAIS.map(function(l){return l.id;}), novos=[];
+    locs.forEach(function(l){ ks.forEach(function(k){ novos.push(l+':'+k); }); });
+    Promise.all([idbGet('pasta').catch(function(){return null;})].concat(
+        ks.map(function(k){ return idbGet('pasta:'+k).catch(function(){return null;}); }),
+        novos.map(function(kl){ return idbGet('pasta:'+kl).catch(function(){return null;}); })
+    )).then(function(r){
+      var antiga=r[0], porTela={}, n=ks.length;
+      ks.forEach(function(k,i){ porTela[k]=r[1+i]; });
+      novos.forEach(function(kl,i){ var h=r[1+n+i]; if(h&&h.kind==='directory') pastas[kl]=h; });
+      // migração para Congonhal (só preenche o que ainda não existe em 'pasta:congonhal:<tela>')
+      var migrar=[];
+      ks.forEach(function(k){
+        var kl='congonhal:'+k;
+        if(pastas[kl]) return;
+        var h=(porTela[k]&&porTela[k].kind==='directory')?porTela[k]:((antiga&&antiga.kind==='directory')?antiga:null);
+        if(h){ pastas[kl]=h; migrar.push(idbSet('pasta:'+kl,h).catch(function(){})); }
+      });
+      return Promise.all(migrar);
+    }).then(function(){ mostrarPasta(); }).catch(function(){});
   }
   // atualiza o rótulo quando muda a tela (aba ou tipo)
   ['click','change'].forEach(function(evn){
@@ -1110,7 +1192,7 @@ var ASSETS=@@ASSETS@@;
     var ids=idsParaSelecionados();
     if(!ids.length){ msg(msgNadaMarcado()); return null; }
     var docs=ids.map(function(id){ return {par:folhaDoExame(id),tipo:id}; });
-    var u=R.docxVarios(docs,ASSETS);
+    var u=R.docxVarios(docs,assetsLocal());
     return salvarDocx(u,nomeSelecionados(ids));
   }
   $('bdl-sel').addEventListener('click',function(){ baixarSelecionados(); });
@@ -1142,8 +1224,8 @@ var ASSETS=@@ASSETS@@;
   $('bdocx').addEventListener('click',function(){
     var docs=docsPrincipais();
     if(!docs.length){ msg('Marque pelo menos um item na lista.'); return; }
-    if(docs.length>1){ salvarDocx(R.docxVarios(docs,ASSETS), nomeSelecionados(docs.map(function(d){return d.tipo;}))); return; }
-    var u=R.docx(docs[0].par,ASSETS,{tipo:docs[0].tipo});
+    if(docs.length>1){ salvarDocx(R.docxVarios(docs,assetsLocal()), nomeSelecionados(docs.map(function(d){return d.tipo;}))); return; }
+    var u=R.docx(docs[0].par,assetsLocal(),{tipo:docs[0].tipo});
     salvarDocx(u, R.nomeArquivo(docs[0].par,docs[0].tipo,$('data').textContent||R.dataHoje()));
   });
   window.addEventListener('beforeprint',function(){
@@ -1170,7 +1252,7 @@ var ASSETS=@@ASSETS@@;
     colar:colarTexto,
     focarNome:focarDepoisDeNome,
     docxB64:function(){
-      var u=R.docx(ler(),ASSETS,{tipo:$('tipo').value}),s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+      var u=R.docx(ler(),assetsLocal(),{tipo:$('tipo').value}),s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
       return btoa(s);
     },
     nomeArquivo:nomeDocx,
@@ -1185,9 +1267,50 @@ var ASSETS=@@ASSETS@@;
     rotuloPosologia:function(){return $('bposo').textContent;}
   };
 
+  /* ---------- t147: timbre e cidade do local de atendimento ---------- */
+  function assetsLocal(){
+    var l=R.local(R.getLocal()), a=(l&&l.timbre&&ASSETS.locais&&ASSETS.locais[l.timbre])||null;
+    return a||ASSETS;
+  }
+  function aplicarTimbreTela(){
+    var a=assetsLocal(), raiz=document.documentElement.style;
+    if(a===ASSETS){ raiz.removeProperty('--timbre-logo'); raiz.removeProperty('--timbre-end'); }
+    else {
+      if(a.logo) raiz.setProperty('--timbre-logo','url(data:'+(a.logoTipo||'image/png')+';base64,'+a.logo+')');
+      if(a.endereco) raiz.setProperty('--timbre-end','url(data:'+(a.enderecoTipo||'image/jpeg')+';base64,'+a.endereco+')');
+    }
+    var l=R.local(R.getLocal());
+    $('local-nome').textContent=l?l.nome:'';
+    $('local-prov').hidden=!(l&&l.timbre===null&&l.id!=='congonhal');
+  }
+  function redesenharPilha(){
+    if(!pilhaIds.length) return;
+    [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
+      if(!pg.dataset.tipo||!pg.querySelector('.editor-pilha')) return;
+      pg.parentNode.replaceChild(criarPaginaPilha(pg.dataset.tipo,false),pg);
+    });
+  }
+  function trocarLocal(id){
+    salvarFolha();
+    R.setLocal(id);
+    mostrarPasta(); // t153: a pasta é do local ativo
+    Object.keys(folhas).forEach(function(k){ if(folhas[k]&&folhas[k].length) folhas[k]=R.aplicarCidade(folhas[k]); });
+    Object.keys(medsGuardados).forEach(function(k){ var g=medsGuardados[k]||{}; Object.keys(g).forEach(function(m){ g[m]=R.aplicarCidade(g[m]); }); });
+    aplicarTimbreTela();
+    if(document.body.classList.contains('pilha-ativa')) redesenharPilha();
+    else {
+      var atual=$('tipo').value;
+      var par=(folhas[atual]&&folhas[atual].length)?folhas[atual].slice():R.estrutura(atual);
+      if(!R.tipo(atual).semNome) par=R.aplicarNome(par,nomeSessao);
+      preencher(par);
+    }
+  }
+  window.DocumentosLocal={ trocar:trocarLocal, assets:assetsLocal, atual:function(){return R.getLocal();} };
+
   montarChecklist();
   carregarPastaSalva();
   marcarAba(); preencherSelect(); mostrarFolha($('tipo').value,false);
+  aplicarTimbreTela();
 })();
 </script>
 <script>
@@ -1215,6 +1338,135 @@ var ASSETS=@@ASSETS@@;
   ajustarEscalaFolha();
 window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolha);
 
+</script>
+<script>
+/* t165: aba "Escore Prevent". Não é um tipo de documento: esconde a folha, o tipo e os botões de documento
+   (Copiar, Word, pasta, Imprimir) e mostra o módulo. Nada é gravado (sem localStorage/sessionStorage/cookies). */
+(function(){
+  var abas=document.getElementById('abas'), painel=document.getElementById('painel-prevent');
+  if(!abas||!painel||!window.EscorePreventUI) return;
+  var b=document.createElement('button');
+  b.type='button'; b.setAttribute('role','tab'); b.dataset.aba='prevent'; b.id='aba-prevent'; b.textContent='Escore Prevent';
+  b.setAttribute('aria-selected','false');
+  abas.appendChild(b);
+  function ativo(){ return document.body.classList.contains('modo-prevent'); }
+  function entrar(){
+    if(ativo()) return;
+    [].forEach.call(abas.querySelectorAll('button'),function(x){ x.setAttribute('aria-selected', x===b?'true':'false'); });
+    document.body.classList.add('modo-prevent');
+    var m=document.getElementById('msg'); if(m) m.textContent='';
+    window.scrollTo(0,0);
+  }
+  function sair(alvo){
+    document.body.classList.remove('modo-prevent');
+    b.setAttribute('aria-selected','false');
+    if(alvo) [].forEach.call(abas.querySelectorAll('button'),function(x){ if(x!==b) x.setAttribute('aria-selected', x===alvo?'true':'false'); });
+    if(window.ReceituarioUI&&window.ReceituarioUI.ajustarEscalaFolha) setTimeout(window.ReceituarioUI.ajustarEscalaFolha,0);
+  }
+  b.addEventListener('click',entrar);
+  // outras abas: sai do modo Prevent antes do tratamento normal da aba
+  abas.addEventListener('click',function(e){ var x=e.target.closest('button'); if(x&&x!==b&&ativo()) sair(x); },true);
+  // "Limpar" da barra limpa o Escore Prevent quando a aba está ativa
+  document.getElementById('blimpar').addEventListener('click',function(e){
+    if(!ativo()) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    window.EscorePreventUI.limpar();
+  },true);
+  window.DocumentosPrevent={ entrar:entrar, sair:function(){ sair(null); }, ativo:ativo };
+})();
+</script>
+<script>
+/* t147: login simples no navegador (sem servidor) e tela Locais de Atendimento.
+   sessionStorage guarda só a flag de logado e o local escolhido nesta sessão; localStorage guarda só o último local (não é dado de paciente).
+   Nenhum dado de paciente é gravado. */
+(function(){
+  var L=window.LOGIN_CFG||{}, $=function(i){return document.getElementById(i);}, raiz=document.documentElement;
+  var K_LOGADO='documentos-logado', K_LOCAL_SESSAO='documentos-local-sessao', K_ULTIMO='documentos-ultimo-local';
+  function ss(f){ try{ return f(window.sessionStorage); }catch(e){ return null; } }
+  function ls(f){ try{ return f(window.localStorage); }catch(e){ return null; } }
+  function logado(){ return ss(function(s){ return s.getItem(K_LOGADO)==='1'; })===true; }
+  function mostrar(qual){
+    raiz.classList.toggle('t147-login', qual==='login');
+    raiz.classList.toggle('t147-locais', qual==='locais');
+    if(qual==='login'){ $('login-senha').value=''; $('login-erro').textContent=''; setTimeout(function(){ ($('login-usuario').value?$('login-senha'):$('login-usuario')).focus(); },0); }
+    if(qual==='locais'){ montarLocais(); }
+    if(qual==='app' && window.ReceituarioUI && ReceituarioUI.ajustarEscalaFolha) setTimeout(ReceituarioUI.ajustarEscalaFolha,0);
+  }
+  function b64u(b){ var s=atob(b), u=new Uint8Array(s.length); for(var i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+  async function senhaConfere(senha){
+    if(!window.crypto||!crypto.subtle) throw new Error('sem WebCrypto');
+    var k=await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveBits']);
+    var bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:b64u(L.salt), iterations:L.iteracoes|0}, k, 256));
+    var esp=b64u(L.hash), dif=bits.length^esp.length;
+    for(var i=0;i<bits.length&&i<esp.length;i++) dif|=bits[i]^esp[i];
+    return dif===0;
+  }
+  function usuarioConfere(u){ return String(u||'').trim().toLowerCase()===String(L.usuario||'').toLowerCase(); }
+  $('form-login').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var bt=$('login-entrar'); bt.disabled=true; $('login-erro').textContent='';
+    try{
+      var okU=usuarioConfere($('login-usuario').value);
+      var okS=await senhaConfere($('login-senha').value);
+      if(okU&&okS){
+        ss(function(s){ s.setItem(K_LOGADO,'1'); s.removeItem(K_LOCAL_SESSAO); });
+        $('login-senha').value='';
+        mostrar('locais'); // depois do login, sempre a tela Locais de Atendimento
+      } else {
+        $('login-erro').textContent='Usuário ou senha incorretos.';
+        $('login-senha').value=''; $('login-senha').focus();
+      }
+    }catch(e){
+      $('login-erro').textContent='Não foi possível verificar a senha neste navegador.';
+    }
+    bt.disabled=false;
+  });
+  function sair(){
+    ss(function(s){ s.removeItem(K_LOGADO); s.removeItem(K_LOCAL_SESSAO); });
+    $('login-usuario').value='';
+    mostrar('login');
+  }
+  function ultimoLocal(){ var u=ls(function(s){ return s.getItem(K_ULTIMO); }); return (u&&Receituario.local(u))?u:null; }
+  function montarLocais(){
+    var box=$('locais-lista'); box.innerHTML='';
+    var ult=ultimoLocal(), atual=ss(function(s){ return s.getItem(K_LOCAL_SESSAO); });
+    Receituario.LOCAIS.forEach(function(l){
+      var b=document.createElement('button'); b.type='button'; b.dataset.local=l.id;
+      b.appendChild(document.createTextNode(l.nome));
+      var notas=[];
+      if(l.cidade===Receituario.CIDADE_A_DEFINIR) notas.push('cidade e timbre a definir (provisório: timbre atual)');
+      else if(l.timbre===null && l.id!=='congonhal') notas.push('timbre provisório: o atual');
+      if(ult===l.id) notas.push('último usado');
+      if(notas.length){ var sm=document.createElement('small'); sm.textContent=notas.join(' · '); b.appendChild(sm); }
+      b.addEventListener('click', function(){ escolher(l.id); });
+      box.appendChild(b);
+    });
+    $('locais-voltar').hidden=!atual;
+    var foco=box.querySelector('button'); if(foco) setTimeout(function(){ foco.focus(); },0);
+  }
+  function escolher(id){
+    if(window.DocumentosLocal) DocumentosLocal.trocar(id);
+    ss(function(s){ s.setItem(K_LOCAL_SESSAO,id); });
+    ls(function(s){ s.setItem(K_ULTIMO,id); });
+    mostrar('app');
+  }
+  $('locais-voltar').addEventListener('click', function(){ mostrar('app'); });
+  $('locais-sair').addEventListener('click', sair);
+  $('bsair').addEventListener('click', sair);
+  $('btrocar-local').addEventListener('click', function(){ mostrar('locais'); });
+  if(L.provisoria) $('login-provisoria').hidden=false;
+
+  // estado inicial
+  if(!logado()) mostrar('login');
+  else {
+    var ls_=ss(function(s){ return s.getItem(K_LOCAL_SESSAO); });
+    if(ls_ && Receituario.local(ls_)){ if(window.DocumentosLocal) DocumentosLocal.trocar(ls_); mostrar('app'); }
+    else mostrar('locais');
+  }
+  window.DocumentosAcesso={ logado:logado, sair:sair, tela:function(){ return raiz.classList.contains('t147-login')?'login':(raiz.classList.contains('t147-locais')?'locais':'app'); } };
+})();
+</script>
+<script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});
 }

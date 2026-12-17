@@ -1,18 +1,58 @@
-# Documentos
+# Receituário
 
-Tudo roda no navegador e nada é enviado a outro lugar. Depois de aberto uma vez com internet, também funciona sem conexão; com internet, o site busca sempre a versão mais nova. Dá para instalar como aplicativo.
+Site de arquivo único (`index.html`, sem backend). Tudo roda no navegador; nada é enviado a um servidor.
 
+- Barra superior: abas **Exames**, **Atendimentos** e **Receituários**, seletor de tipo (quando a aba tem mais de um modelo), Limpar, Copiar e **Baixar Word (.docx)**. Cada aba guarda o texto ao trocar. Novos modelos entram em `TIPOS` e no array `ABAS` da aba.
+- A folha A4 (timbre de Congonhal) é o editor: o que se digita ou cola vira MAIÚSCULAS na hora, em Calibri 11, estilo RECEITA. A colagem entra como texto puro.
+- Ao trocar o tipo (ou em Limpar), a folha já vem com a estrutura do modelo: `NOME:`, cabeçalho ou `SOLICITO:` com o exame, HD padrão quando houver, e a data de hoje fixa no fim (não editável). O cursor começa depois de `NOME:`.
+- Linhas de um mesmo bloco ficam juntas; o espaço de 8 pt aparece só entre blocos (linha em branco, itens, cabeçalhos e campos).
+- Aceita a saída do Transcritor de Receita Médica colada na folha.
+- Fonte: `src/core.js`, `src/tpl.html`, `build.py` (gera o `index.html`), `test/test.js` (`node test/test.js`).
+- Status: prévia local, ainda não publicado.
 
-Abas **Exames**, **Atendimentos** e **Receituários**. Escolha o tipo, escreva direto na folha A4 com o timbre da Prefeitura de Congonhal. O texto vira maiúsculas na hora (Calibri 11). Dá para copiar com formatação (para colar no Word), baixar um `.docx` ou imprimir (botão **Imprimir** ou Ctrl+P), só a folha.
-
-Na receita, se o campo NOME estiver preenchido, o arquivo Word sai só com o nome do paciente (`NOME DO PACIENTE.docx`). Se estiver vazio, e nos demais tipos, o nome do arquivo segue o padrão do tipo e da data.
-
-A data de hoje (não é editável) vai no rodapé nos pedidos de exame e, na receita, um pouco abaixo do texto, com espaço para assinar. Os atendimentos não levam data.
-
-## Atualização de 17/12/2026 — cache documentos-v14
+## t141 (publicado em 17/12/2026, commit da7c903) — cache documentos-v14
 - **Pasta por tela**: o botão de pasta da barra vale para a tela atual e mostra "Pasta da receita:", "Pasta do risco cirúrgico:", "Pasta dos exames:", "Pasta dos atendimentos:", "Pasta das prescrições padrão:" ou "Pasta dos encaminhamentos:" com o nome da pasta escolhida. Cada pasta fica no IndexedDB `documentos-config` com a chave `pasta:<tela>` (só o handle). O risco cirúrgico fica na aba Atendimentos; as consultas/texto livre usam "Pasta dos atendimentos". A pasta única antiga (chave `pasta`) continua valendo nas telas que ainda não têm pasta própria (aparece como "(pasta anterior)").
 - **Arquivo já existe**: ao salvar na pasta, se já houver arquivo com o mesmo nome, abre um diálogo com **Substituir** (grava por cima, fica um arquivo só), **Salvar como novo** (mantém o existente e grava "nome (2).docx", "nome (3).docx"…, porque a mesma pasta não aceita dois arquivos com exatamente o mesmo nome) e **Cancelar** (Esc ou clique fora também cancelam). Vale para Baixar Word e Baixar selecionados em todas as telas.
-- **Imprimir selecionados** (Prescrições padrão e Exames): sem nada marcado na lista, antes só aparecia "Marque pelo menos um exame." e nada era impresso, mesmo com o documento na tela. Agora imprime o documento que está na tela. Se a lista foi usada e tudo foi desmarcado (tela em branco), continua avisando. O mesmo vale para Baixar selecionados.
-- **Aba Encaminhamentos**: folha com timbre, seletor "Especialidade", Copiar, Baixar Word, Imprimir e pasta própria. Por enquanto só o item "Exemplo — especialidade a definir" e o texto "[EXEMPLO — TEXTO DO ENCAMINHAMENTO A DEFINIR]", até serem enviadas as especialidades e os modelos (acrescentar em `TIPOS` e em `ABAS` → encaminhamentos, em `src/core.js`). Arquivo: "ENCAMINHAMENTO - <NOME>.docx".
-- Fonte: `src/` gera o `index.html` pelo `build.py` (mantido junto da cópia de trabalho local). Testes: `node test/test.js`, `node test/transcritor.test.js`, `node test/chrome-editor.js`, `node test/t141.test.js`.
+- **Imprimir selecionados**: sem nada marcado na lista (Prescrições padrão ou Exames), antes só aparecia "Marque pelo menos um exame." e nada era impresso, mesmo com o documento na tela. Agora imprime o documento que está na tela. Se a lista foi usada e tudo foi desmarcado (tela em branco), continua avisando. O mesmo vale para Baixar selecionados.
+- **Aba Encaminhamentos**: folha com timbre, seletor "Especialidade", Copiar, Baixar Word, Imprimir e pasta própria. Por enquanto só o item "Exemplo — especialidade a definir" e o texto "[EXEMPLO — TEXTO DO ENCAMINHAMENTO A DEFINIR]", até o Marcell enviar as especialidades e os modelos (acrescentar em `TIPOS` e em `ABAS` → encaminhamentos, em `src/core.js`). Arquivo: "ENCAMINHAMENTO - <NOME>.docx".
+- Teste novo: `node test/t141.test.js` (Chrome headless, desktop e 390px, pastas reais simuladas com OPFS). Prévias em `previas/`.
 - Limitação: em navegador sem escolha de pasta (celular, Safari, Firefox) o arquivo é baixado pelo download comum; o site não consegue ver se já existe arquivo com o mesmo nome nem substituí-lo — o navegador decide (normalmente salva como "nome (1).docx").
+
+## t147 (prévia local, não publicado) — login e Locais de Atendimento — cache documentos-v15
+
+### Login
+- Antes de tudo aparece a tela de login (Usuário e Senha). Usuário: `marcell`. Depois do login vem a tela **Locais de Atendimento**; depois de escolher o local, o app.
+- É uma trava simples no navegador, sem servidor. O código e o hash são públicos, então ela evita acesso casual, mas não substitui proteção de servidor.
+- O `build.py` lê a senha da variável de ambiente `DOCUMENTOS_LOGIN_SENHA` e grava no `index.html` só o hash **PBKDF2-SHA256** (salt aleatório de 16 bytes, 600 000 iterações). A senha não é gravada nem impressa (o build só diz se usou a variável ou a senha provisória).
+- **Enquanto `DOCUMENTOS_LOGIN_SENHA` não existir**, o build usa uma senha fictícia provisória de teste e a tela de login mostra o aviso "Senha provisória de teste". Não publicar assim.
+- Trocar a senha: `DOCUMENTOS_LOGIN_SENHA='a nova senha' python3 build.py` e publicar o `index.html` gerado. Não escrever a senha em arquivo do projeto.
+- Sessão: `sessionStorage` guarda só `documentos-logado` e `documentos-local-sessao`; `localStorage` guarda só `documentos-ultimo-local`. Nenhum dado de paciente. Recarregar mantém a sessão; fechar a aba encerra. **Sair** apaga a sessão. Senha ou usuário errado mostra "Usuário ou senha incorretos.".
+
+### Locais de Atendimento
+- Botões, nesta ordem: Prefeitura de Congonhal, Íntegra, Imesp, Mais Saúde, Pronto Atendimento.
+- Configuração por local: lista `LOCAIS` em `src/core.js` (procure `var LOCAIS`). Cada item tem `id`, `nome`, `cidade` (texto antes da data, "CIDADE, d de mês de aaaa") e `timbre`.
+  - `timbre: null` = timbre atual (Prefeitura de Congonhal). Hoje todos estão assim, provisoriamente.
+  - Para um timbre próprio: criar `assets/locais/<nome-do-timbre>/` com `logo.png` (ou .jpg), `endereco.jpg` (ou .png) e `header1.xml` (cabeçalho do Word, como `assets/header1.xml`), e pôr `timbre: '<nome-do-timbre>'` no local. O build embute esses arquivos em `ASSETS.locais`.
+  - Cidade: trocar `'[CIDADE A DEFINIR]'` pela cidade do local. Hoje só a Prefeitura de Congonhal usa `CONGONHAL`; os outros mostram `[CIDADE A DEFINIR]`.
+- A troca vale na tela, no Word e na impressão, inclusive nas páginas da lista de marcados. Se a linha da data foi editada e não começa mais pela cidade, ela não é alterada.
+- A barra mostra "Local: <nome>" (e "(timbre provisório)" quando o local ainda usa o timbre atual), com **Trocar local** e **Sair**.
+- As pastas de salvamento por tela continuam globais (não mudam com o local). [Substituído no t153: agora são por local e por tela.]
+- Testes: `node test/t147.test.js`. As suítes antigas passam pelo login com `test/login-t147.js`.
+
+## t153 — pastas de salvamento por local e por tela (prévia, não publicada)
+
+- Cada local de atendimento tem as suas pastas, uma por tela. A chave no IndexedDB é `pasta:<idLocal>:<tela>` e guarda só o handle da pasta.
+- Migração: as pastas escolhidas antes (`pasta:<tela>` do t141 e a pasta única antiga `pasta`) passam a valer para a **Prefeitura de Congonhal**, copiadas para `pasta:congonhal:<tela>` só quando essa chave ainda não existe. As chaves antigas ficam guardadas, mas não são mais lidas.
+- Os outros locais começam sem pasta ("nenhuma (o arquivo será baixado)") e nunca herdam a de Congonhal.
+- O rótulo da barra mostra a pasta da tela atual no local ativo e é atualizado na hora ao trocar de local. O diálogo Substituir / Salvar como novo / Cancelar continua valendo por pasta.
+- Cache do service worker: `documentos-v16`.
+- Build: rode sempre `python3 build.py` com `DOCUMENTOS_LOGIN_SENHA` definida; sem ela o build volta à senha provisória.
+- Testes: `node test/t153.test.js`.
+
+
+## t165 (prévia local, não publicado) — aba Escore Prevent — cache documentos-v17
+- Módulo em `src/prevent/` (cópia de `/workspace/prevent/modulo/`: `prevent-coef.js`, `escore-prevent-logica.js`, `escore-prevent-ui.js`, `escore-prevent.css`, `escore-prevent.html`). O `build.py` embute tudo no `index.html` (marcadores `@@PREVENT_*@@` em `src/tpl.html`).
+- Para atualizar: copie os 5 arquivos de `/workspace/prevent/modulo/` para `src/prevent/`, rode `python3 build.py` com `DOCUMENTOS_LOGIN_SENHA` definida e suba a versão do cache em `sw.js`.
+- A aba não é um tipo de documento: esconde a folha, o Tipo e os botões Copiar, Word, pasta e Imprimir; o "Limpar" da barra limpa o Prevent. Nada é gravado (sem localStorage, sessionStorage ou cookies).
+- Testes: `node test/t165.test.js` (Chrome, desktop e 390 px, gera as prévias `previas/t165-*.png`). Os testes de abas do t141 e do chrome-editor passaram a esperar a aba nova.
+- Cache do service worker: `documentos-v17`.

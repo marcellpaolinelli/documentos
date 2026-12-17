@@ -342,6 +342,44 @@
   var ESPACO_APOS_TIMBRE = 360; // 18 pt a mais entre o cabeçalho e o texto
   var ESPACO_ANTES_DATA = 1440; // 72 pt (~5 linhas) para assinar acima da data
 
+  // t147: locais de atendimento. Cada local tem nome, cidade (linha "CIDADE, d de mês de aaaa") e timbre.
+  // Timbre: null = usa o timbre atual (Prefeitura de Congonhal), provisório nos demais locais até o Marcell enviar.
+  // Para trocar um timbre: pôr em assets/locais/<id>/ os arquivos logo, endereço e header e apontar aqui (ver README).
+  var CIDADE_A_DEFINIR = '[CIDADE A DEFINIR]';
+  var LOCAIS = [
+    { id: 'congonhal', nome: 'Prefeitura de Congonhal', cidade: 'CONGONHAL', timbre: null },
+    { id: 'integra', nome: 'Íntegra', cidade: CIDADE_A_DEFINIR, timbre: null },
+    { id: 'imesp', nome: 'Imesp', cidade: CIDADE_A_DEFINIR, timbre: null },
+    { id: 'mais-saude', nome: 'Mais Saúde', cidade: CIDADE_A_DEFINIR, timbre: null },
+    { id: 'pronto-atendimento', nome: 'Pronto Atendimento', cidade: CIDADE_A_DEFINIR, timbre: null }
+  ];
+  var localAtual = LOCAIS[0].id;
+  function local(id) { for (var i = 0; i < LOCAIS.length; i++) if (LOCAIS[i].id === id) return LOCAIS[i]; return null; }
+  function setLocal(id) { if (local(id)) localAtual = id; return localAtual; }
+  function getLocal() { return localAtual; }
+  function cidadeLocal(id) { var l = local(id || localAtual); return (l && l.cidade) || 'CONGONHAL'; }
+  function cidadesConhecidas() {
+    var c = ['CONGONHAL', CIDADE_A_DEFINIR];
+    LOCAIS.forEach(function (l) { if (l.cidade && c.indexOf(l.cidade) < 0) c.push(l.cidade); });
+    return c;
+  }
+  // linha de data do corpo ("CONGONHAL, 3 de maio de 2026") de qualquer local conhecido
+  function ehLinhaDataLocal(l) {
+    var t = semMarcas(l), cs = cidadesConhecidas();
+    for (var i = 0; i < cs.length; i++) if (t.indexOf(cs[i] + ', ') === 0) return cs[i];
+    return null;
+  }
+  // troca a cidade das linhas de data do corpo pela cidade do local (mantém as marcas de formatação e o resto da linha)
+  function aplicarCidade(par, id) {
+    var nova = cidadeLocal(id);
+    return (par || []).map(function (l) {
+      var c = ehLinhaDataLocal(l);
+      if (!c || c === nova) return l;
+      var i = l.indexOf(c + ', ');
+      return l.slice(0, i) + nova + l.slice(i + c.length);
+    });
+  }
+
   function estrutura(id) {
     var t = tipo(id), p = [];
     if (!t.semNome) {
@@ -358,7 +396,7 @@
       }
     }
     if (t.corpo && t.corpo.length) {
-      t.corpo.forEach(function (l) { p.push(l.indexOf(MARCA_DATA_CORPO) >= 0 ? l.replace(MARCA_DATA_CORPO, 'CONGONHAL, ' + dataExtenso()) : l); });
+      t.corpo.forEach(function (l) { p.push(l.indexOf(MARCA_DATA_CORPO) >= 0 ? l.replace(MARCA_DATA_CORPO, cidadeLocal() + ', ' + dataExtenso()) : l); });
     }
     return p;
   }
@@ -669,6 +707,6 @@
     return zip(arquivosDocx(documentXml(par, opts), assets, rodape, partes.data));
   }
 
-  var api = { TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
+  var api = { LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);

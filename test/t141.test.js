@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const LOGIN147=require('./login-t147.js');
 /* t141: pastas por tela, diálogo Substituir/Salvar como novo/Cancelar, Imprimir selecionados sem marcação, aba Encaminhamentos.
    Usa diretórios reais do OPFS (FileSystemDirectoryHandle de verdade) como pastas escolhidas. Só dados fictícios (P. EXEMPLO). */
 'use strict';
@@ -20,7 +21,9 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   let id=0;const pend=new Map();const erros=[];
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend.has(d.id)){pend.get(d.id)(d);pend.delete(d.id);} if(d.method==='Runtime.exceptionThrown') erros.push(JSON.stringify(d.params).slice(0,300));};
   const ev=(method,params)=>new Promise(r=>{const i=++id;pend.set(i,r);ws.send(JSON.stringify({id:i,method,params:params||{}}));}).then(d=>{if(d.error)throw new Error(JSON.stringify(d.error));return d.result;});
-  const E=async x=>{const r=await ev('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error((r.exceptionDetails.exception&&r.exceptionDetails.exception.description)||JSON.stringify(r.exceptionDetails));return r.result.value;};
+  const Ebruto=async x=>{const r=await ev('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error((r.exceptionDetails.exception&&r.exceptionDetails.exception.description)||JSON.stringify(r.exceptionDetails));return r.result.value;};
+  // t147: passa pelo login e pelos locais (Congonhal) quando aparecem
+  const E=async x=>{ if(!/DocumentosAcesso/.test(x)) await LOGIN147.entrar(Ebruto); return Ebruto(x); };
   const URL0='http://127.0.0.1:'+SP+'/documentos/';
   const ir=async()=>{await ev('Page.navigate',{url:URL0+'?t='+Date.now()});await sleep(1200);await instalar();};
   const shot=async(nome,full)=>{const s=await ev('Page.captureScreenshot',{format:'png',captureBeyondViewport:!!full});fs.writeFileSync(path.join(PREV,nome),Buffer.from(s.data,'base64'));};
@@ -57,7 +60,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   ok((await rotulo()).startsWith('Pasta da receita: nenhuma'),'Receituários mostra "Pasta da receita": '+await rotulo());
   await escolher('Receitas');
   ok((await rotulo())==='Pasta da receita: Receitas | Trocar pasta','receita com pasta Receitas: '+await rotulo());
-  ok((await E(`window.__pickerCalls.join()`))==='documentos-pasta-receita','seletor usa id próprio da receita: '+await E(`window.__pickerCalls.join()`));
+  ok((await E(`window.__pickerCalls.join()`))==='dp-congon-receita','seletor usa id próprio da receita (e do local): '+await E(`window.__pickerCalls.join()`));
   await E(`ReceituarioUI.setAba('atendimentos')`);await E(`ReceituarioUI.setTipo('risco-cirurgico-f')`);await sleep(200);
   ok((await rotulo()).startsWith('Pasta do risco cirúrgico: nenhuma'),'risco cirúrgico tem rótulo próprio e não herda a pasta da receita: '+await rotulo());
   await escolher('Riscos');
@@ -124,8 +127,8 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await E(`ReceituarioUI.setAba('atendimentos')`);await E(`ReceituarioUI.setTipo('risco-cirurgico-f')`);await sleep(300);
   ok((await rotulo())==='Pasta do risco cirúrgico: Riscos | Trocar pasta','após recarregar, pasta do risco mantida: '+await rotulo());
   const keys=await E(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var g=q.result.transaction('config').objectStore('config').getAllKeys();g.onsuccess=()=>r(g.result.join());};})`);
-  ok(keys.split(',').every(k=>/^pasta(:[a-z]+)?$/.test(k)),'IndexedDB só com handles de pasta: '+keys);
-  ok((await E(`localStorage.length+'/'+sessionStorage.length+'/'+document.cookie`))==='0/0/','sem localStorage/sessionStorage/cookies');
+  ok(keys.split(',').every(k=>/^pasta(:[a-z-]+){1,2}$/.test(k)) && keys.split(',').includes('pasta:congonhal:receita'),'IndexedDB só com handles de pasta, por local e tela: '+keys);
+  ok((await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k=>!/^documentos-(logado|local-sessao|ultimo-local)$/.test(k)).length+'/'+document.cookie`))==='0/','storage só com login/local; sem cookies');
   // permissão "prompt": deve pedir de novo ao salvar
   await E(`window.__pediu=0;FileSystemHandle.prototype.queryPermission=async function(){return 'prompt';};FileSystemHandle.prototype.requestPermission=async function(){window.__pediu++;return 'granted';};`);
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(200);
@@ -141,7 +144,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await E(`delete FileSystemHandle.prototype.queryPermission;delete FileSystemHandle.prototype.requestPermission;`);
   await ev('Page.reload',{ignoreCache:true});await sleep(1500);await instalar();
 
-  console.log('# 5. pasta única antiga (chave "pasta") continua valendo até escolher por tela');
+  console.log('# 5. pasta única antiga (chave "pasta") passa a valer em Congonhal (t153)');
   await E(`(async function(){var h=window.__dirs.Antiga;await new Promise((res,rej)=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var tx=q.result.transaction('config','readwrite');tx.objectStore('config').put(h,'pasta');tx.oncomplete=res;tx.onerror=rej;};});})()`);
   await ev('Page.reload',{ignoreCache:true});await sleep(1500);await instalar();
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(400);
@@ -149,7 +152,8 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   ok(rr==='Pasta da receita: Receitas | Trocar pasta','pasta própria da receita prevalece sobre a antiga: '+rr);
   await E(`ReceituarioUI.setAba('prescricoes')`);await sleep(300);
   rr=await rotulo();
-  ok(rr==='Pasta das prescrições padrão: Antiga (pasta anterior) | Escolher pasta','tela sem pasta própria usa a antiga: '+rr);
+  // t153: a pasta única antiga passa a valer para Congonhal e vira a pasta da tela nesse local
+  ok(rr==='Pasta das prescrições padrão: Antiga | Trocar pasta','tela sem pasta própria em Congonhal usa a antiga (migrada): '+rr);
 
   console.log('# 6. Imprimir selecionados (prescrições padrão)');
   const pdfTexto=async(nome)=>{await ev('Emulation.setEmulatedMedia',{media:'print'});const pdf=await ev('Page.printToPDF',{printBackground:true,preferCSSPageSize:true});await ev('Emulation.setEmulatedMedia',{media:''});const f='/tmp/t141-'+nome+'.pdf';fs.writeFileSync(f,Buffer.from(pdf.data,'base64'));return {n:+execSync('pdfinfo '+f).toString().match(/Pages:\s+(\d+)/)[1],t:execSync('pdftotext -layout '+f+' -').toString()};};
@@ -196,7 +200,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 7. aba Encaminhamentos');
   await E(`ReceituarioUI.limpar()`);
-  ok((await E(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`))==='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos','aba Encaminhamentos presente');
+  ok((await E(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`))==='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent','aba Encaminhamentos presente (+ Escore Prevent, t165)');
   await E(`document.getElementById('aba-encaminhamentos').click()`);await sleep(250);
   ok(await E(`!document.getElementById('tipo-wrap').classList.contains('oculto') && document.querySelector('#tipo-wrap label').textContent==='Especialidade'`),'seletor "Especialidade" visível');
   const folhaE=await E(`document.getElementById('editor').innerText`);

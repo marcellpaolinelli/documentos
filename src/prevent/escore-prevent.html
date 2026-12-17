@@ -1,0 +1,119 @@
+<section class="ep" id="escore-prevent" aria-label="Escore Prevent">
+  <header class="ep-cab">
+    <h1>PREVENT Calculator</h1>
+    <p>A calculadora PREVENT é a ferramenta oficial da AHA para predição de risco cardiovascular.</p>
+  </header>
+
+  <!-- 1. Algoritmo SBC 2025 (assistente por etapas, como no TribeMD) -->
+  <section class="ep-card ep-algo" id="ep-algo" aria-labelledby="ep-algo-titulo">
+    <div class="ep-algo-ancora" id="ep-algo-ancora"></div>
+    <h2 id="ep-algo-titulo">Algoritmo de Estratificação de Risco Cardiovascular</h2>
+    <p class="ep-subtitulo">Diretriz Brasileira de Dislipidemias e Prevenção da Aterosclerose 2025</p>
+    <div id="ep-algo-corpo" class="ep-algo-corpo"></div>
+    <div class="ep-algo-rodape">
+      <div class="ep-progresso">
+        <div class="ep-progresso-linha">
+          <span class="ep-etapa-selo" id="ep-etapa-selo">ETAPA 1 DE 9</span>
+          <span class="ep-escore-atual" id="ep-escore-atual" hidden></span>
+        </div>
+        <div class="ep-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="ep-barra"><div id="ep-barra-preench"></div></div>
+      </div>
+      <div class="ep-algo-botoes" id="ep-algo-botoes">
+        <button type="button" class="ep-btn ep-fantasma" id="ep-reiniciar">Reiniciar</button>
+        <button type="button" class="ep-btn ep-contorno" id="ep-retornar" disabled>← Retornar</button>
+        <button type="button" class="ep-btn ep-pri" id="ep-proximo" disabled>Próximo →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Calculadora de IMC -->
+  <section class="ep-card ep-aux-card" id="ep-imc-card">
+    <h3>Calculadora de IMC</h3>
+    <p class="ep-subtitulo">Calcule automaticamente o IMC a partir da altura e peso</p>
+    <div class="ep-aux-grade">
+      <div class="ep-campo"><label class="ep-rot" for="ep-altura">Altura (cm)</label><input id="ep-altura" type="text" inputmode="decimal" placeholder="Ex: 170" autocomplete="off"></div>
+      <div class="ep-campo"><label class="ep-rot" for="ep-peso">Peso (kg)</label><input id="ep-peso" type="text" inputmode="decimal" placeholder="Ex: 70" autocomplete="off"></div>
+    </div>
+    <div class="ep-aux-res" id="ep-imc-res" hidden></div>
+    <div class="ep-centro"><button type="button" class="ep-btn ep-fantasma" id="ep-imc-limpar">Limpar calculadora</button></div>
+  </section>
+
+  <!-- 3. Calculadora de TFG -->
+  <section class="ep-card ep-aux-card" id="ep-tfg-card">
+    <h3>Calculadora de TFG (CKD-EPI 2021)</h3>
+    <p class="ep-subtitulo">Calcule a Taxa de Filtração Glomerular estimada</p>
+    <div class="ep-aux-grade ep-aux-grade3">
+      <div class="ep-campo"><label class="ep-rot" for="ep-tfg-sexo">Sexo</label>
+        <select id="ep-tfg-sexo"><option value="">Selecione</option><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+      <div class="ep-campo"><label class="ep-rot" for="ep-tfg-idade">Idade</label><input id="ep-tfg-idade" type="text" inputmode="decimal" placeholder="Ex: 50" autocomplete="off"></div>
+      <div class="ep-campo"><label class="ep-rot" for="ep-cr">Creatinina (mg/dL)</label><input id="ep-cr" type="text" inputmode="decimal" placeholder="Ex: 1.0" autocomplete="off"></div>
+    </div>
+    <div class="ep-aux-res" id="ep-tfg-res" hidden></div>
+    <div class="ep-centro"><button type="button" class="ep-btn ep-fantasma" id="ep-tfg-limpar">Limpar calculadora</button></div>
+  </section>
+
+  <!-- 4. Calculadora PREVENT (movida para a etapa 7 quando ela está aberta e ainda não há resultado) -->
+  <div id="ep-calc-lugar"></div>
+  <section class="ep-card ep-calc" id="ep-calc">
+    <h3 class="ep-calc-titulo">Calculadora Prevent</h3>
+    <p class="ep-subtitulo">A calculadora PREVENT é a ferramenta oficial do AHA para predição de risco cardiovascular. Campos marcados com * são obrigatórios para o modelo. Dados opcionais melhoram a precisão através do modelo completo.</p>
+    <div class="ep-abas" role="tablist">
+      <button type="button" role="tab" id="ep-aba-obrig" aria-selected="true" aria-controls="ep-painel-obrig">Dados Obrigatórios</button>
+      <button type="button" role="tab" id="ep-aba-opc" aria-selected="false" aria-controls="ep-painel-opc">Dados Opcionais</button>
+    </div>
+    <form id="ep-form" autocomplete="off" novalidate onsubmit="return false">
+      <div role="tabpanel" id="ep-painel-obrig" class="ep-campos">
+        <div class="ep-campo" data-campo="sexo"><label class="ep-rot" for="ep-sexo">Sexo <b class="ep-ast">*</b></label>
+          <select id="ep-sexo" data-sel="sexo"><option value="">Selecione o sexo</option><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+        <div class="ep-campo" data-campo="idade"><label class="ep-rot" for="ep-idade">Idade <b class="ep-ast">*</b></label>
+          <input id="ep-idade" data-num="idade" type="text" inputmode="decimal" placeholder="30-79"></div>
+        <div class="ep-campo" data-campo="ct"><label class="ep-rot" for="ep-ct">Colesterol Total (mg/dL) <b class="ep-ast">*</b></label>
+          <input id="ep-ct" data-num="ct" type="text" inputmode="decimal" placeholder="130-320"></div>
+        <div class="ep-campo" data-campo="hdl"><label class="ep-rot" for="ep-hdl">HDL-C (mg/dL) <b class="ep-ast">*</b></label>
+          <input id="ep-hdl" data-num="hdl" type="text" inputmode="decimal" placeholder="20-100"></div>
+        <div class="ep-campo ep-meia" data-campo="estatina"><label class="ep-rot" for="ep-estatina">Uso de Estatina <b class="ep-ast">*</b></label>
+          <select id="ep-estatina" data-sel="estatina"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
+        <div class="ep-campo ep-terco" data-campo="pas"><label class="ep-rot" for="ep-pas">PAS (mmHg) <b class="ep-ast">*</b></label>
+          <input id="ep-pas" data-num="pas" type="text" inputmode="decimal" placeholder="90-200"></div>
+        <div class="ep-campo ep-terco" data-campo="tratHAS"><label class="ep-rot" for="ep-tratHAS">Tratamento HAS <b class="ep-ast">*</b></label>
+          <select id="ep-tratHAS" data-sel="tratHAS"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
+        <div class="ep-campo ep-terco" data-campo="dm"><label class="ep-rot" for="ep-dm">Diabetes <b class="ep-ast">*</b></label>
+          <select id="ep-dm" data-sel="dm"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
+        <div class="ep-campo ep-terco" data-campo="imc"><label class="ep-rot" for="ep-imc">IMC (kg/m²) <b class="ep-ast">*</b></label>
+          <input id="ep-imc" data-num="imc" type="text" inputmode="decimal" placeholder="18.5-39.9"></div>
+        <div class="ep-campo ep-terco" data-campo="tfg"><label class="ep-rot" for="ep-tfg">eGFR (mL/min/1.73m²) <b class="ep-ast">*</b></label>
+          <input id="ep-tfg" data-num="tfg" type="text" inputmode="decimal" placeholder="> 0"></div>
+        <div class="ep-campo ep-terco" data-campo="fumante"><label class="ep-rot" for="ep-fumante">Tabagismo <b class="ep-ast">*</b></label>
+          <select id="ep-fumante" data-sel="fumante"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
+      </div>
+      <div role="tabpanel" id="ep-painel-opc" hidden>
+        <p class="ep-subtitulo">Dados opcionais melhoram a precisão através do modelo completo.</p>
+        <div class="ep-campos ep-campos-opc">
+          <div class="ep-campo" data-campo="rac"><label class="ep-rot" for="ep-rac">UACR (mg/g)</label>
+            <input id="ep-rac" data-num="rac" type="text" inputmode="decimal" placeholder="0-25.000"></div>
+          <div class="ep-campo" data-campo="hba1c"><label class="ep-rot" for="ep-hba1c">HbA1c (%)</label>
+            <input id="ep-hba1c" data-num="hba1c" type="text" inputmode="decimal" placeholder="3-15"></div>
+        </div>
+      </div>
+    </form>
+    <div class="ep-msgs" id="ep-msgs" role="alert"></div>
+    <div class="ep-calc-botoes">
+      <button type="button" class="ep-btn ep-pri ep-calc-btn" id="ep-calcular">Calcular Risco</button>
+      <button type="button" class="ep-btn ep-contorno ep-limpar-btn" id="ep-limpar">Limpar</button>
+    </div>
+  </section>
+
+  <!-- 5. Resultados -->
+  <section class="ep-resultados" id="ep-resultados" hidden aria-live="polite">
+    <h2>Resultados da Avaliação PREVENT</h2>
+    <p class="ep-res-sub">Visualização integrada de risco cardiovascular e recomendações práticas.</p>
+    <div class="ep-cartoes" id="ep-cartoes"></div>
+    <p class="ep-nota60" id="ep-nota60" hidden>AHA PREVENT: para pessoas com 60 anos ou mais, apenas o risco em 10 anos é calculado.</p>
+    <div class="ep-copia" id="ep-copia">
+      <div class="ep-copia-rot">Texto para o prontuário</div>
+      <pre id="ep-copia-texto" class="ep-copia-texto">—</pre>
+      <button type="button" class="ep-btn ep-pri" id="ep-copiar" disabled>Copiar resultado</button>
+      <span id="ep-copia-msg" class="ep-copia-msg" role="status"></span>
+    </div>
+  </section>
+</section>

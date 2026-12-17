@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const LOGIN147=require('./login-t147.js');
 'use strict';
 const http = require('http');
 const { spawn } = require('child_process');
@@ -121,11 +122,13 @@ async function waitPort() {
     await ev('Page.navigate', { url: SITE });
     await sleep(800);
 
-    const evalFn = async (expr, awaitPromise) => {
+    const evalFnBruto = async (expr, awaitPromise) => {
       const r = await ev('Runtime.evaluate', { expression: expr, awaitPromise: !!awaitPromise, returnByValue: true });
       if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || JSON.stringify(r.exceptionDetails));
       return r.result.value;
     };
+    // t147: garante login + local antes de cada passo (recarregar mantém a sessão; sessão nova passa pelo login)
+    const evalFn = async (expr, awaitPromise) => { await LOGIN147.entrar(evalFnBruto); return evalFnBruto(expr, awaitPromise); };
 
     await evalFn(`ReceituarioUI.setTipo('receita')`);
     await sleep(80);
@@ -351,8 +354,8 @@ async function waitPort() {
     await ev('Runtime.evaluate', { expression: 'window.scrollTo(0,0)' });
     await shot('interface-nome-receita.png');
 
-    const temStorage=await evalFn(`(function(){try{return Object.keys(localStorage).length+Object.keys(sessionStorage).length;}catch(e){return 0;}})()`);
-    if(temStorage) throw new Error('não deveria gravar nome em storage: '+temStorage);
+    const temStorage=await evalFn(`(function(){try{var ks=Object.keys(localStorage).map(k=>'l:'+k+'='+localStorage.getItem(k)).concat(Object.keys(sessionStorage).map(k=>'s:'+k+'='+sessionStorage.getItem(k)));return ks.filter(k=>!/^(l:documentos-ultimo-local=(congonhal|integra|imesp|mais-saude|pronto-atendimento)|s:documentos-logado=1|s:documentos-local-sessao=(congonhal|integra|imesp|mais-saude|pronto-atendimento))$/.test(k)).length;}catch(e){return 0;}})()`);
+    if(temStorage) throw new Error('não deveria gravar nome em storage: '+temStorage); // t147: só flag de login e local
 
     // Limpar zera o nome da sessão e as folhas salvas (estado da página recém-aberta)
     await evalFn(`ReceituarioUI.setTipo('receita')`);
@@ -617,7 +620,7 @@ async function waitPort() {
       swInfo=await esperarSW();
     }
     if(!swInfo||!swInfo.ok) throw new Error('SW não ficou pronto: '+JSON.stringify(swInfo));
-    if(swInfo.keys.join()!=='documentos-v14') throw new Error('caches esperados só documentos-v14: '+swInfo.keys.join());
+    if(swInfo.keys.join()!=='documentos-v18') throw new Error('caches esperados só documentos-v18: '+swInfo.keys.join());
     if(!/\/documentos\/sw\.js$/.test(swInfo.script||'')) throw new Error('escopo inesperado do SW: '+swInfo.script);
     const vazou=await evalFn(`(async function(){
       var keys=await caches.keys();
@@ -724,7 +727,7 @@ async function waitPort() {
     const hojeR=await evalFn(`Receituario.dataHoje().split('/').join('-')`);
     // ---- Prescrições padrão ----
     await evalFn(`ReceituarioUI.setAba('prescricoes')`);
-    if(await evalFn(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`)!=='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos') throw new Error('abas');
+    if(await evalFn(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`)!=='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent') throw new Error('abas');
     if(await evalFn(`document.getElementById('checklist').classList.contains('oculto')`)) throw new Error('checklist deveria aparecer nas prescrições');
     if(await evalFn(`[...document.querySelectorAll('#lista-check input')].map(c=>c.value).join()`)!=='vitd-b12-mg,b12-injetavel,noripurum') throw new Error('lista de prescrições');
     await evalFn(`(function(){var p=ReceituarioUI.ler();})()`);
@@ -1205,7 +1208,7 @@ async function waitPort() {
     // reload: handle persistido em IndexedDB
     await evalFn(`ReceituarioUI.setAba('exames')`);
     await ev('Page.reload',{ignoreCache:false}); await sleep(1500);
-    const idbHandle=await evalFn(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var db=q.result;var tx=db.transaction('config','readonly');var g=tx.objectStore('config').get('pasta:exames');g.onsuccess=()=>r(g.result?('kind='+g.result.kind+' nome='+g.result.name):'vazio');};q.onerror=()=>r('erro');})`,true);
+    const idbHandle=await evalFn(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var db=q.result;var tx=db.transaction('config','readonly');var g=tx.objectStore('config').get('pasta:congonhal:exames');g.onsuccess=()=>r(g.result?('kind='+g.result.kind+' nome='+g.result.name):'vazio');};q.onerror=()=>r('erro');})`,true);
     console.log('handle guardado no IndexedDB:', idbHandle, '| rótulo após recarregar:', await evalFn(`document.getElementById('pasta-rotulo').textContent+' '+document.getElementById('pasta-nome').textContent||'(vazio)'`));
     // permissão negada → download normal
     await evalFn(`(function(){
@@ -1218,7 +1221,7 @@ async function waitPort() {
     await evalFn(`document.getElementById('bdocx').click()`); await sleep(400);
     if(!(await evalFn(`window.__ultimoDownload`))) throw new Error('permissão negada deveria cair no download normal');
     const idbKeys=await evalFn(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var db=q.result;var tx=db.transaction('config','readonly');var g=tx.objectStore('config').getAllKeys();g.onsuccess=()=>r(g.result.join());};})`,true);
-    if(idbKeys!=='pasta:exames') throw new Error('IndexedDB deveria guardar só o handle da pasta: '+idbKeys);
+    if(!idbKeys.split(',').includes('pasta:congonhal:exames') || idbKeys.split(',').some(k=>!/^pasta:/.test(k))) throw new Error('IndexedDB deveria guardar só o handle da pasta (pasta:congonhal:exames): '+idbKeys);
     console.log('OK pasta: escolher, salvar direto, nome repetido → diálogo (Salvar como novo gera (2)(3)), persistir handle, permissão negada → download');
 
     const origHtml=fs.readFileSync(path.join(SITE_DIR,'index.html'),'utf8');
