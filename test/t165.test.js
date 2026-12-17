@@ -42,7 +42,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 1. aba no Documentos');
   await E('1');
-  ok((await E('[...document.querySelectorAll("#abas button")].map(b=>b.textContent).join("|")'))==='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent','aba Escore Prevent depois de Encaminhamentos');
+  ok((await E('[...document.querySelectorAll("#abas button")].map(b=>b.textContent).join("|")'))==='Conversão|Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent','aba Escore Prevent depois de Encaminhamentos');
   ok(!(await vis('#painel-prevent')),'painel escondido fora da aba');
   // documento fictício aberto antes de entrar na aba
   await E('ReceituarioUI.setAba("atendimentos")'); await sleep(250);

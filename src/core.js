@@ -141,6 +141,8 @@
     { id: 'risco-cirurgico-m', nome: 'Risco cirúrgico (masculino)', cab: '', fixo: '', hd: false, hdPadrao: '', dataNoCorpo: true, corpo: corpoRisco(false) }
   ];
   var TIPOS = [
+    // t174: aba Conversão (como no Padrão Softclyn) — folha em branco, sem nome e sem data; só em Imesp e Mais Saúde (a visibilidade é da página)
+    { id: 'conversao', nome: 'Conversão', cab: '', fixo: '', hd: false, hdPadrao: '', semNome: true, semData: true, corpo: [] },
     { id: 'receita', nome: 'Receita (uso contínuo)', cab: 'USO ORAL CONTÍNUO:', fixo: '', hd: false, hdPadrao: '' },
     { id: 'polissonografia', nome: 'Polissonografia', cab: 'SOLICITO:', fixo: 'POLISSONOGRAFIA', hd: true, hdPadrao: 'SAOS' },
     { id: 'mapa', nome: 'MAPA', cab: 'SOLICITO:', fixo: 'MAPA', hd: true, hdPadrao: 'HAS' },
@@ -192,6 +194,8 @@
 
   // Novos modelos: acrescente o tipo em TIPOS e o id na aba desejada.
   var ABAS = [
+    // t174: Conversão à esquerda de Exames (como no Padrão Softclyn)
+    { id: 'conversao', nome: 'Conversão', tipos: ['conversao'] },
     { id: 'exames', nome: 'Exames', tipos: ['labs','eco','carotidas','mapa','holter','abdome','ergometrico','polissonografia','mmii','controle-de-pa'] },
     { id: 'atendimentos', nome: 'Atendimentos', tipos: ['consulta-m','consulta-f','atendimento'] },
     { id: 'receituarios', nome: 'Receituários', tipos: ['receita'] },

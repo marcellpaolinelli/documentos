@@ -620,7 +620,7 @@ async function waitPort() {
       swInfo=await esperarSW();
     }
     if(!swInfo||!swInfo.ok) throw new Error('SW não ficou pronto: '+JSON.stringify(swInfo));
-    if(swInfo.keys.join()!=='documentos-v19') throw new Error('caches esperados só documentos-v19: '+swInfo.keys.join());
+    if(swInfo.keys.join()!=='documentos-v20') throw new Error('caches esperados só documentos-v20: '+swInfo.keys.join());
     if(!/\/documentos\/sw\.js$/.test(swInfo.script||'')) throw new Error('escopo inesperado do SW: '+swInfo.script);
     const vazou=await evalFn(`(async function(){
       var keys=await caches.keys();
@@ -727,7 +727,7 @@ async function waitPort() {
     const hojeR=await evalFn(`Receituario.dataHoje().split('/').join('-')`);
     // ---- Prescrições padrão ----
     await evalFn(`ReceituarioUI.setAba('prescricoes')`);
-    if(await evalFn(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`)!=='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent') throw new Error('abas');
+    if(await evalFn(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`)!=='Conversão|Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent') throw new Error('abas');
     if(await evalFn(`document.getElementById('checklist').classList.contains('oculto')`)) throw new Error('checklist deveria aparecer nas prescrições');
     if(await evalFn(`[...document.querySelectorAll('#lista-check input')].map(c=>c.value).join()`)!=='vitd-b12-mg,b12-injetavel,noripurum') throw new Error('lista de prescrições');
     await evalFn(`(function(){var p=ReceituarioUI.ler();})()`);

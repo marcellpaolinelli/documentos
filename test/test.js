@@ -18,8 +18,8 @@ p=R.montar({tipo:'labs',texto:'Nome: fulano x\nhemograma\n\n\n\ntsh',data:D});ok
 ok(p.filter(l=>l==='').length===4,'vazios');
 // solicito colado
 p=R.montar({tipo:'labs',texto:'solicito:\nhemograma',data:D});ok(p.filter(l=>/SOLICITO/.test(l)).length===1);
-ok(R.TIPOS.length===20,'14 tipos + Controle de PA + 3 prescrições padrão + 2 riscos cirúrgicos');
-ok(R.ABAS.length===5&&R.ABAS.map(a=>a.id).join()==='exames,atendimentos,receituarios,prescricoes,encaminhamentos','5 abas, Encaminhamentos por último');
+ok(R.TIPOS.length===21,'14 tipos + Controle de PA + 3 prescrições padrão + 2 riscos cirúrgicos');
+ok(R.ABAS.length===6&&R.ABAS.map(a=>a.id).join()==='conversao,exames,atendimentos,receituarios,prescricoes,encaminhamentos','5 abas, Encaminhamentos por último');
 ok(R.tiposDaAba('exames').length===10&&R.tiposDaAba('receituarios')[0].id==='receita');
 ok(R.tiposDaAba('exames').map(t=>t.id).join()==='labs,eco,carotidas,mapa,holter,abdome,ergometrico,polissonografia,mmii,controle-de-pa','ordem da aba Exames (Controle de PA por último)');
 ok(R.abaDoTipo('mapa').id==='exames'&&R.abaDoTipo('receita').id==='receituarios'&&R.abaDoTipo('atendimento').id==='atendimentos');
@@ -185,7 +185,7 @@ ok(/caches\.delete/.test(sw),'apaga caches antigos');
 ok(/TIMEOUT\s*=\s*3000/.test(sw),'timeout de 3s');
 ok(/cache:\s*['"]no-store['"]/.test(sw),'fetch ignora cache HTTP');
 ok(!/localStorage/.test(sw)&&!/sessionStorage/.test(sw),'SW sem storage');
-ok(/documentos-v19/.test(sw)&&!/documentos-v18/.test(sw),'versão do cache atualizada');
+ok(/documentos-v20/.test(sw)&&!/documentos-v19/.test(sw),'versão do cache atualizada');
 ok(/index\.html/.test(sw)&&/manifest\.json/.test(sw));
 const tplSw=fs.readFileSync(path.join(__dirname,'../src/tpl.html'),'utf8');
 ok(/serviceWorker\.register\(\s*['"]\.\/sw\.js['"]\s*,\s*\{\s*scope:\s*['"]\.\/['"]\s*\}/.test(tplSw),'registro com escopo relativo');

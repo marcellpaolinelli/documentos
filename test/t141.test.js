@@ -200,7 +200,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 7. aba Encaminhamentos');
   await E(`ReceituarioUI.limpar()`);
-  ok((await E(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`))==='Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent','aba Encaminhamentos presente (+ Escore Prevent, t165)');
+  ok((await E(`[...document.querySelectorAll('#abas button')].map(b=>b.textContent).join('|')`))==='Conversão|Exames|Atendimentos|Receituários|Prescrições padrão|Encaminhamentos|Escore Prevent','aba Encaminhamentos presente (+ Escore Prevent, t165)');
   await E(`document.getElementById('aba-encaminhamentos').click()`);await sleep(250);
   ok(await E(`!document.getElementById('tipo-wrap').classList.contains('oculto') && document.querySelector('#tipo-wrap label').textContent==='Especialidade'`),'seletor "Especialidade" visível');
   const folhaE=await E(`document.getElementById('editor').innerText`);
