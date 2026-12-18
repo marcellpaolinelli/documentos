@@ -408,6 +408,20 @@
     if ($('ep-tfg-idade').value !== v) $('ep-tfg-idade').value = v;
     recalcularTFG();
   }
+  /* t191: o Sexo da calculadora PREVENT (ao lado de Idade) preenche automaticamente o Sexo da calculadora de TFG.
+     Sentido PREVENT -> TFG; o sentido antigo TFG -> PREVENT continua igual quando o sexo é escolhido na própria TFG.
+     Mexe só em valores: não muda o foco e não dispara eventos (sem loop). */
+  function sincronizarSexoTFG() {
+    var v = $('ep-sexo').value;
+    if ($('ep-tfg-sexo').value !== v) $('ep-tfg-sexo').value = v;
+    recalcularTFG();
+  }
+  /* t192: Creatinina ao lado de Tabagismo (PREVENT) <-> Creatinina da calculadora de TFG, nos dois sentidos.
+     A TFG recalculada alimenta o eGFR da PREVENT (como já fazia a creatinina da calculadora de TFG). */
+  function sincronizarCrTFG(origem) {
+    var de = $(origem), para = $(origem === 'ep-cr-prev' ? 'ep-cr' : 'ep-cr-prev');
+    if (para.value !== de.value) para.value = de.value;
+  }
   function recalcularTFG() {
     var sx = $('ep-tfg-sexo').value, idade = numTxt($('ep-tfg-idade').value), cr = numTxt($('ep-cr').value), res = $('ep-tfg-res');
     if (!sx || !(idade > 0) || !(cr > 0) || idade > 120 || cr > 20) { res.hidden = true; return; }
@@ -417,8 +431,12 @@
     var campo = $('ep-tfg');
     if (campo.value !== String(vr)) { campo.value = String(vr); mudouDado(); }
   }
-  ['ep-tfg-sexo', 'ep-tfg-idade', 'ep-cr'].forEach(function (id) { $(id).addEventListener('input', atualizarTFG); $(id).addEventListener('change', atualizarTFG); });
-  $('ep-tfg-limpar').addEventListener('click', function () { $('ep-tfg-sexo').value = ''; $('ep-tfg-idade').value = ''; $('ep-cr').value = ''; $('ep-tfg-res').hidden = true; if ($('ep-tfg').value !== '') { $('ep-tfg').value = ''; mudouDado(); } });
+  ['ep-tfg-sexo', 'ep-tfg-idade', 'ep-cr'].forEach(function (id) {
+    var f = function () { if (id === 'ep-cr') sincronizarCrTFG('ep-cr'); atualizarTFG(); }; // t192: TFG -> Creatinina ao lado de Tabagismo
+    $(id).addEventListener('input', f); $(id).addEventListener('change', f);
+  });
+  $('ep-cr-prev').addEventListener('input', function () { sincronizarCrTFG('ep-cr-prev'); recalcularTFG(); }); // t192: ao lado de Tabagismo -> TFG
+  $('ep-tfg-limpar').addEventListener('click', function () { $('ep-tfg-sexo').value = ''; $('ep-tfg-idade').value = ''; $('ep-cr').value = ''; $('ep-cr-prev').value = ''; $('ep-tfg-res').hidden = true; if ($('ep-tfg').value !== '') { $('ep-tfg').value = ''; mudouDado(); } });
 
   /* ===================== calculadora PREVENT ===================== */
   function abas(opc) {
@@ -446,9 +464,13 @@
   }
   $('ep-form').addEventListener('input', function (ev) {
     if (ev.target.id === 'ep-idade') sincronizarIdadeTFG(); // t189: Idade da PREVENT -> Idade da calculadora de TFG
+    if (ev.target.id === 'ep-sexo') sincronizarSexoTFG(); // t191 (select também dispara input ao mudar)
     if (ev.target.matches('[data-num]')) mudouDado();
   });
-  $('ep-form').addEventListener('change', function (ev) { if (ev.target.matches('[data-sel]')) mudouDado(); });
+  $('ep-form').addEventListener('change', function (ev) {
+    if (ev.target.id === 'ep-sexo') sincronizarSexoTFG(); // t191: Sexo da PREVENT -> Sexo da calculadora de TFG
+    if (ev.target.matches('[data-sel]')) mudouDado();
+  });
 
   function mostrarErros(val) {
     var msgs = [];
@@ -477,6 +499,8 @@
 
   function limparCalc() {
     CAMPOS_CALC.forEach(function (k) { $('ep-' + k).value = ''; });
+    $('ep-dm').value = '0'; // t191: Diabetes volta ao padrão "Não"
+    $('ep-cr-prev').value = ''; // t192
     limparResultado();
     escore = null; escoreTexto = ''; escoreInvalido = false;
     $('ep-msgs').innerHTML = '';
@@ -484,7 +508,7 @@
     abas(false);
     renderAlgo();
   }
-  $('ep-limpar').addEventListener('click', function () { limparCalc(); sincronizarIdadeTFG(); });
+  $('ep-limpar').addEventListener('click', function () { limparCalc(); sincronizarIdadeTFG(); sincronizarSexoTFG(); sincronizarCrTFG('ep-cr-prev'); recalcularTFG(); });
 
   // Enter em campo numérico calcula
   $('ep-form').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); calcular(); } });

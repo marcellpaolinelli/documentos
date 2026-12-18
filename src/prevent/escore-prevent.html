@@ -78,13 +78,16 @@
         <div class="ep-campo ep-terco" data-campo="tratHAS"><label class="ep-rot" for="ep-tratHAS">Tratamento HAS <b class="ep-ast">*</b></label>
           <select id="ep-tratHAS" data-sel="tratHAS"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
         <div class="ep-campo ep-terco" data-campo="dm"><label class="ep-rot" for="ep-dm">Diabetes <b class="ep-ast">*</b></label>
-          <select id="ep-dm" data-sel="dm"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
+          <select id="ep-dm" data-sel="dm"><option value="">Selecione</option><option value="0" selected>Não</option><option value="1">Sim</option></select></div>
         <div class="ep-campo ep-terco" data-campo="imc"><label class="ep-rot" for="ep-imc">IMC (kg/m²) <b class="ep-ast">*</b></label>
           <input id="ep-imc" data-num="imc" type="text" inputmode="decimal" placeholder="18.5-39.9"></div>
         <div class="ep-campo ep-terco" data-campo="tfg"><label class="ep-rot" for="ep-tfg">eGFR (mL/min/1.73m²) <b class="ep-ast">*</b></label>
           <input id="ep-tfg" data-num="tfg" type="text" inputmode="decimal" placeholder="> 0"></div>
         <div class="ep-campo ep-terco" data-campo="fumante"><label class="ep-rot" for="ep-fumante">Tabagismo <b class="ep-ast">*</b></label>
           <select id="ep-fumante" data-sel="fumante"><option value="">Selecione</option><option value="0">Não</option><option value="1">Sim</option></select></div>
+        <!-- t192: Creatinina ao lado de Tabagismo; espelha a Creatinina da Calculadora de TFG (CKD-EPI 2021) -->
+        <div class="ep-campo ep-terco" data-campo="cr"><label class="ep-rot" for="ep-cr-prev">Creatinina (mg/dL)</label>
+          <input id="ep-cr-prev" type="text" inputmode="decimal" placeholder="Ex: 1.0" autocomplete="off"></div>
       </div>
       <div role="tabpanel" id="ep-painel-opc" hidden>
         <p class="ep-subtitulo">Dados opcionais melhoram a precisão através do modelo completo.</p>

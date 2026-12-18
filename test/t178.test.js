@@ -138,7 +138,7 @@ function amostra(aba,tipo){
   ok(!/senha-provisoria/i.test(htmlDoc) && /"provisoria": false/.test(htmlDoc),'index.html com o hash da senha real (não a provisória)');
   ok(!/>Copiar HTML simples</.test(htmlDoc) && />Copiar Softclyn</.test(htmlDoc),'botão renomeado para "Copiar Softclyn" no index.html');
   const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/'documentos-v23'/.test(sw)&&/'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v23 + documentos-vendor-v1');
+  ok(/'documentos-v24'/.test(sw)&&/'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v24 + documentos-vendor-v1');
   const shaT=execFileSync('sha256sum',[path.join(SITE_DIR,'src','transcritor-logica.js')]).toString().split(' ')[0];
   ok(shaT==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js intacto');
   const scCore=fs.readFileSync(path.join(SC_DIR,'src','core.js'),'utf8').replace('root.Receituario = api','root.SoftclynReceituario = api');

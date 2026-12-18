@@ -3,7 +3,7 @@
    (Congonhal Azul, Mais Saúde Amarelo/Bege, Imesp Verde, Íntegra Cinza, Pronto Atendimento Terracota),
    troca de local em 1 clique, chip de pasta só com ícone (sem escrever "Pasta"),
    hierarquia real de botões, toast flutuante, mobile 390px com menu recolhível,
-   @media print, Escore Prevent, cache documentos-v23, LGPD e 5 prévias reais (apenas P. EXEMPLO). */
+   @media print, Escore Prevent, cache documentos-v24, LGPD e 5 prévias reais (apenas P. EXEMPLO). */
 'use strict';
 const http=require('http'),{spawn}=require('child_process'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const L147=require('./login-t147.js');
@@ -48,7 +48,7 @@ const hexToRgb=h=>{const n=parseInt(h.slice(1),16);return 'rgb('+((n>>16)&255)+'
 
   console.log('# 0. Arquivos, cache e integridade');
   const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/CACHE\s*=\s*['"]documentos-v23['"]/.test(sw) && /CACHE_VENDOR\s*=\s*['"]documentos-vendor-v1['"]/.test(sw),'sw.js: documentos-v23 + documentos-vendor-v1');
+  ok(/CACHE\s*=\s*['"]documentos-v24['"]/.test(sw) && /CACHE_VENDOR\s*=\s*['"]documentos-vendor-v1['"]/.test(sw),'sw.js: documentos-v24 + documentos-vendor-v1');
   const shaTr=crypto.createHash('sha256').update(fs.readFileSync(path.join(SITE_DIR,'src/transcritor-logica.js'))).digest('hex');
   ok(shaTr==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js SHA intacto');
   const html=fs.readFileSync(path.join(SITE_DIR,'index.html'),'utf8');

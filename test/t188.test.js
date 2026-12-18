@@ -74,7 +74,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 0. Arquivos');
   const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/CACHE\s*=\s*['"]documentos-v23['"]/.test(sw) && /CACHE_VENDOR\s*=\s*['"]documentos-vendor-v1['"]/.test(sw),'sw.js: documentos-v23 + documentos-vendor-v1');
+  ok(/CACHE\s*=\s*['"]documentos-v24['"]/.test(sw) && /CACHE_VENDOR\s*=\s*['"]documentos-vendor-v1['"]/.test(sw),'sw.js: documentos-v24 + documentos-vendor-v1');
   ok(crypto.createHash('sha256').update(fs.readFileSync(path.join(SITE_DIR,'src/transcritor-logica.js'))).digest('hex')==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js SHA intacto');
   const html=fs.readFileSync(path.join(SITE_DIR,'index.html'),'utf8');
   ok(!html.includes('senha-provisoria') && /"provisoria":\s*false/.test(html),'build com DOCUMENTOS_LOGIN_SENHA (provisoria:false, sem senha-provisoria)');
@@ -107,7 +107,10 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   ok(/67\.8 mL\/min\/1\.73m²/.test(res||''),'t189: TFG recalculada automaticamente = 67.8 (mostrado: '+res+')');
   ok((await val('ep-tfg'))==='67.8','t189: eGFR da PREVENT recebe a TFG calculada (67.8), valor='+(await val('ep-tfg')));
   // sexo principal: como está hoje
-  console.log('  info sexo: PREVENT='+(await val('ep-sexo'))+' TFG='+(await val('ep-tfg-sexo')));
+  // t191: desde t191 o Sexo da TFG também vem do Sexo acima; aqui o Sexo da TFG foi marcado F e copiou para cima (sentido antigo)
+  ok((await val('ep-tfg-sexo'))==='F' && (await val('ep-sexo'))==='F','t191: Sexo Feminino marcado na TFG e no Sexo acima (PREVENT='+(await val('ep-sexo'))+' TFG='+(await val('ep-tfg-sexo'))+')');
+  ok((await val('ep-dm'))==='0','t191: Diabetes já vem Não');
+  ok((await val('ep-cr-prev'))===(await val('ep-cr')),'t192: Creatinina ao lado de Tabagismo espelha a da TFG ('+(await val('ep-cr-prev'))+')');
   // alterar a idade acima
   await E('(function(){var e=document.getElementById("ep-idade");e.focus();e.setSelectionRange(e.value.length,e.value.length);})()');
   await tecla('Backspace');
