@@ -68,8 +68,8 @@ function amostra(aba,tipo){
     if((await E('DocumentosAcesso.tela()'))!=='app') throw new Error('não entrou no app');
   };
   const trocar=async(local)=>{
-    await E('document.getElementById("btrocar-local").click()');await sleep(250);
-    await E('document.querySelector(\'#locais-lista button[data-local="'+local+'"]\').click()');await sleep(400);
+    await E('document.getElementById("local-pill").click()');await sleep(150);
+    await E('document.querySelector(\'#local-menu button[data-local-opt="'+local+'"]\').click()');await sleep(400);
   };
   const abasVis=()=>E('[...document.querySelectorAll("#abas button")].filter(b=>b.getClientRects().length>0).map(b=>b.textContent).join("|")');
   const folha=()=>E('ReceituarioUI.ler().join("\\n")');
@@ -138,7 +138,7 @@ function amostra(aba,tipo){
   ok(!/senha-provisoria/i.test(htmlDoc) && /"provisoria": false/.test(htmlDoc),'index.html com o hash da senha real (não a provisória)');
   ok(!/>Copiar HTML simples</.test(htmlDoc) && />Copiar Softclyn</.test(htmlDoc),'botão renomeado para "Copiar Softclyn" no index.html');
   const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/'documentos-v21'/.test(sw)&&/'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v21 + documentos-vendor-v1');
+  ok(/'documentos-v22'/.test(sw)&&/'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v22 + documentos-vendor-v1');
   const shaT=execFileSync('sha256sum',[path.join(SITE_DIR,'src','transcritor-logica.js')]).toString().split(' ')[0];
   ok(shaT==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js intacto');
   const scCore=fs.readFileSync(path.join(SC_DIR,'src','core.js'),'utf8').replace('root.Receituario = api','root.SoftclynReceituario = api');
@@ -215,9 +215,9 @@ function amostra(aba,tipo){
     ok(pl.pdf===refPilha.pdf, loc+': Exames com 2 marcados — impressão igual');
     await limpar();
     // pasta por local e tela
-    for(const [aba,rot] of [['exames','Pasta dos exames:'],['receituarios','Pasta da receita:'],['encaminhamentos','Pasta dos encaminhamentos:'],['conversao','Pasta da conversão:']]){
+    for(const [aba,chave] of [['exames','exames'],['receituarios','receita'],['encaminhamentos','encaminhamentos'],['conversao','conversao']]){
       await E('document.getElementById("aba-'+aba+'").click()');await sleep(200);
-      ok((await E('document.getElementById("pasta-rotulo").textContent'))===rot, loc+'/'+aba+': '+rot);
+      ok((await E('document.getElementById("bpasta").dataset.telaPasta'))===chave, loc+'/'+aba+': pasta '+chave);
     }
     ok(!(await E('document.body.innerText')).includes('Copiar HTML simples') && !(await E('[...document.querySelectorAll("button")].some(b=>/HTML simples/.test(b.textContent))')), loc+': rótulo antigo "Copiar HTML simples" não aparece');
   }
@@ -231,7 +231,7 @@ function amostra(aba,tipo){
     const out={abas:await abasVis(),botoes:{}};
     for(const aba of ABAS_DOC){
       await E('document.getElementById("aba-'+aba+'").click()');await sleep(200);
-      out.botoes[aba]=await E('JSON.stringify(["bcopy","bcopyhtml","bdocx","bprint","bpasta","banexar","blimpar"].map(function(i){var e=document.getElementById(i);return [i,!!e&&e.getClientRects().length>0,e?e.textContent:null];}).concat([["rotulo",document.getElementById("pasta-rotulo").textContent]]))');
+      out.botoes[aba]=await E('JSON.stringify(["bcopy","bcopyhtml","bdocx","bprint","bpasta","banexar","blimpar"].map(function(i){var e=document.getElementById(i);return [i,!!e&&e.getClientRects().length>0,i==="bpasta"?"pasta":(e?e.textContent:null)];}))');
       const tipos=JSON.parse(await E('JSON.stringify(Receituario.aba('+JSON.stringify(aba)+').tipos)'));
       for(const t of tipos){
         await E('ReceituarioUI.setTipo('+JSON.stringify(t)+')');await sleep(150);

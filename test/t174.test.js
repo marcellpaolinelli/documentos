@@ -64,8 +64,8 @@ const AMOSTRAS=[
     if((await E('DocumentosAcesso.tela()'))!=='app') throw new Error('não entrou no app');
   };
   const trocar=async(local)=>{
-    await E('document.getElementById("btrocar-local").click()');await sleep(300);
-    await E('document.querySelector(\'#locais-lista button[data-local="'+local+'"]\').click()');await sleep(400);
+    await E('document.getElementById("local-pill").click()');await sleep(150);
+    await E('document.querySelector(\'#local-menu button[data-local-opt="'+local+'"]\').click()');await sleep(400);
   };
   const abasVis=()=>E('[...document.querySelectorAll("#abas button")].filter(b=>b.getClientRects().length>0).map(b=>b.textContent).join("|")');
   const abaSel=()=>E('(document.querySelector("#abas button[aria-selected=true]")||{}).textContent');
@@ -121,7 +121,7 @@ const AMOSTRAS=[
   ok((await folha()).trim()==='','folha em branco ao abrir');
   for(const [sel,nome,deve] of [['#banexar','Anexar exame',true],['#blimpar','Limpar',true],['#bcopy','Copiar',false],['#bcopyhtml','Copiar HTML simples',true],['#bdocx','Baixar Word',true],['#bpasta','Escolher pasta',true],['#bprint','Imprimir',true]])
     ok((await vis(sel))===deve, nome+(deve?' visível':' ausente')+' na Conversão');
-  ok((await E('document.getElementById("pasta-rotulo").textContent'))==='Pasta da conversão:','pasta da tela: '+(await E('document.getElementById("pasta-rotulo").textContent')));
+  ok((await E('document.getElementById("bpasta").dataset.telaPasta'))==='conversao','pasta da tela: '+(await E('document.getElementById("bpasta").dataset.telaPasta')));
   ok(await E('document.body.classList.contains("modo-conversao")'),'folha no modo Conversão (sem timbre)');
   ok(!(await vis('#page .hdr')),'timbre escondido na Conversão');
   await shot('t174-conversao-imesp-desktop.png');

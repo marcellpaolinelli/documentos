@@ -80,3 +80,18 @@ Site de arquivo único (`index.html`, sem backend). Tudo roda no navegador; nada
 - Botão **"Copiar Softclyn"** (antes "Copiar HTML simples") nas 6 abas desses dois locais, com a mesma saída (text/html mínimo + text/plain) e a mesma resposta da Conversão. O "Copiar" continua nas outras abas (nesses locais, como o "Copiar" do Softclyn: só texto puro) e segue fora só da Conversão.
 - **Congonhal, Íntegra e Pronto Atendimento** e o **Escore Prevent** não mudam. Ao trocar entre um local Softclyn (Imesp/Mais Saúde) e um local com timbre, as folhas recomeçam no formato do novo local (nada passa de um formato para o outro); entre Imesp e Mais Saúde a folha continua, como antes. Pastas seguem por local e tela (`pasta:<idLocal>:<tela>`).
 - Testes: `node test/t178.test.js` (Chrome; compara tipo a tipo com o Padrão Softclyn em /workspace/documentos-softclyn e Congonhal/Íntegra/Pronto Atendimento com a versão publicada antes em /workspace/documentos-t141/repo-publicacao). Prévias `previas/t178-*.png`. `chrome-editor.js` aceita a porta em `CE_HTTP`.
+
+## t186 — Redesign visual Opção A e cores discretas por local (cache documentos-v22)
+- **Layout Opção A**: menu lateral fixo à esquerda com identificação do aplicativo, seletor rápido de local em 1 clique, abas verticais com ícones discretos e botão **Sair** no rodapé; barra superior branca limpa de 1 linha acima da folha A4 (no celular `<= 768px`, menu lateral recolhível via botão `☰` + seletor rápido de local no topo, sem rolagem horizontal).
+- **Paleta discreta por local**:
+  - **Imesp**: Verde (`#1B6B53`)
+  - **Mais Saúde**: Amarelo/Bege (`#8C6B1F` / `#C9A449`)
+  - **Prefeitura de Congonhal**: Azul (`#1D5B9B`)
+  - **Íntegra**: Cinza (`#4A5568` / `#64748B`)
+  - **Pronto Atendimento**: Terracota suave (`#9B3B3B` / `#B84A4A`)
+- **Chip de pasta compacto**: exibe apenas o ícone de pasta + nome da pasta selecionada (ou `Download` quando nenhuma pasta foi escolhida), sem a palavra "Pasta", mantendo pastas por local e por tela (`pasta:<idLocal>:<tela>`).
+- **Hierarquia real de botões**: em Imesp e Mais Saúde, **Copiar Softclyn** é o botão primário na cor do local (com "Copiar" fora apenas na Conversão); em Congonhal, Íntegra e Pronto Atendimento, **Imprimir** é o botão primário na cor do local e **Baixar Word** é secundário destacado. Sem atalhos de teclado nem dicas de atalho.
+- **Toast flutuante**: confirmações (`#msg`) exibidas no canto inferior direito quando ativas e ocultas quando vazias.
+- **Impressão (`@media print`) e Escore Prevent**: sidebar, barra de ações, toast, checklist e painel de conferência ocultos na impressão; folha A4 e Escore Prevent preservados.
+- Cache do service worker: `documentos-v22` (mantendo `documentos-vendor-v1`).
+- Testes: `node test/t186.test.js` + todas as suítes anteriores (`test.js`, `transcritor.test.js`, `chrome-editor.js`, `t141`, `t147`, `t153`, `t165`, `t172`, `t174`, `t178`). Prévias em `previas/t186-*.png`.

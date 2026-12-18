@@ -48,7 +48,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   const salvar=async()=>{await E(`document.getElementById('bdocx').click()`);await sleep(400);};
   const dlgAberto=async()=>!(await E(`document.getElementById('dlg-existe').hidden`));
   const resp=async(b)=>{await E(`document.getElementById('${b}').click()`);await sleep(400);};
-  const rotulo=()=>E(`document.getElementById('pasta-rotulo').textContent+' '+document.getElementById('pasta-nome').textContent+' | '+document.getElementById('bpasta').textContent`);
+  const rotulo=()=>E(`document.getElementById('bpasta').dataset.telaPasta+':'+document.getElementById('pasta-nome').textContent`);
   const porNome=async(n)=>E(`(function(){var ps=[...document.querySelectorAll('#editor p')];var p=ps.find(p=>/^NOME:/.test(p.textContent));p.textContent='NOME: '+${JSON.stringify(n)};p.dispatchEvent(new Event('input',{bubbles:true}));})()`);
 
   await ev('Page.navigate',{url:URL0});await sleep(1200);
@@ -57,22 +57,22 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
 
   console.log('# 1. pasta por tela');
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(150);
-  ok((await rotulo()).startsWith('Pasta da receita: nenhuma'),'Receituários mostra "Pasta da receita": '+await rotulo());
+  ok((await rotulo())==='receita:Download','Receituários mostra "Pasta da receita": '+await rotulo());
   await escolher('Receitas');
-  ok((await rotulo())==='Pasta da receita: Receitas | Trocar pasta','receita com pasta Receitas: '+await rotulo());
+  ok((await rotulo())==='receita:Receitas','receita com pasta Receitas: '+await rotulo());
   ok((await E(`window.__pickerCalls.join()`))==='dp-congon-receita','seletor usa id próprio da receita (e do local): '+await E(`window.__pickerCalls.join()`));
   await E(`ReceituarioUI.setAba('atendimentos')`);await E(`ReceituarioUI.setTipo('risco-cirurgico-f')`);await sleep(200);
-  ok((await rotulo()).startsWith('Pasta do risco cirúrgico: nenhuma'),'risco cirúrgico tem rótulo próprio e não herda a pasta da receita: '+await rotulo());
+  ok((await rotulo())==='risco:Download','risco cirúrgico tem rótulo próprio e não herda a pasta da receita: '+await rotulo());
   await escolher('Riscos');
-  ok((await rotulo())==='Pasta do risco cirúrgico: Riscos | Trocar pasta','risco com pasta Riscos: '+await rotulo());
+  ok((await rotulo())==='risco:Riscos','risco com pasta Riscos: '+await rotulo());
   await E(`ReceituarioUI.setTipo('consulta-m')`);await sleep(200);
-  ok((await rotulo()).startsWith('Pasta dos atendimentos: nenhuma'),'consulta (mesma aba) não usa a pasta do risco: '+await rotulo());
+  ok((await rotulo())==='atendimentos:Download','consulta (mesma aba) não usa a pasta do risco: '+await rotulo());
   await E(`ReceituarioUI.setTipo('risco-cirurgico-m')`);await sleep(200);
-  ok((await rotulo())==='Pasta do risco cirúrgico: Riscos | Trocar pasta','risco masculino usa a pasta do risco: '+await rotulo());
+  ok((await rotulo())==='risco:Riscos','risco masculino usa a pasta do risco: '+await rotulo());
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(200);
-  ok((await rotulo())==='Pasta da receita: Receitas | Trocar pasta','voltando à receita, continua Receitas: '+await rotulo());
+  ok((await rotulo())==='receita:Receitas','voltando à receita, continua Receitas: '+await rotulo());
   await E(`ReceituarioUI.setAba('encaminhamentos')`);await sleep(200);
-  ok((await rotulo()).startsWith('Pasta dos encaminhamentos: nenhuma'),'encaminhamentos com pasta própria: '+await rotulo());
+  ok((await rotulo())==='encaminhamentos:Download','encaminhamentos com pasta própria: '+await rotulo());
   await shot('t141-encaminhamentos-desktop.png',true);
 
   console.log('# 2. salvar receita: substituir / salvar como novo / cancelar');
@@ -123,9 +123,9 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   console.log('# 4. persistência e permissão');
   await ev('Page.reload',{ignoreCache:true});await sleep(1500);await instalar();
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(400);
-  ok((await rotulo())==='Pasta da receita: Receitas | Trocar pasta','após recarregar, pasta da receita mantida: '+await rotulo());
+  ok((await rotulo())==='receita:Receitas','após recarregar, pasta da receita mantida: '+await rotulo());
   await E(`ReceituarioUI.setAba('atendimentos')`);await E(`ReceituarioUI.setTipo('risco-cirurgico-f')`);await sleep(300);
-  ok((await rotulo())==='Pasta do risco cirúrgico: Riscos | Trocar pasta','após recarregar, pasta do risco mantida: '+await rotulo());
+  ok((await rotulo())==='risco:Riscos','após recarregar, pasta do risco mantida: '+await rotulo());
   const keys=await E(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var g=q.result.transaction('config').objectStore('config').getAllKeys();g.onsuccess=()=>r(g.result.join());};})`);
   ok(keys.split(',').every(k=>/^pasta(:[a-z-]+){1,2}$/.test(k)) && keys.split(',').includes('pasta:congonhal:receita'),'IndexedDB só com handles de pasta, por local e tela: '+keys);
   ok((await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k=>!/^documentos-(logado|local-sessao|ultimo-local|sessao-persistente)$/.test(k)).length+'/'+document.cookie`))==='0/','storage só com login/local; sem cookies');
@@ -149,11 +149,11 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await ev('Page.reload',{ignoreCache:true});await sleep(1500);await instalar();
   await E(`ReceituarioUI.setAba('receituarios')`);await sleep(400);
   let rr=await rotulo();
-  ok(rr==='Pasta da receita: Receitas | Trocar pasta','pasta própria da receita prevalece sobre a antiga: '+rr);
+  ok(rr==='receita:Receitas','pasta própria da receita prevalece sobre a antiga: '+rr);
   await E(`ReceituarioUI.setAba('prescricoes')`);await sleep(300);
   rr=await rotulo();
   // t153: a pasta única antiga passa a valer para Congonhal e vira a pasta da tela nesse local
-  ok(rr==='Pasta das prescrições padrão: Antiga | Trocar pasta','tela sem pasta própria em Congonhal usa a antiga (migrada): '+rr);
+  ok(rr==='prescricoes:Antiga','tela sem pasta própria em Congonhal usa a antiga (migrada): '+rr);
 
   console.log('# 6. Imprimir selecionados (prescrições padrão)');
   const pdfTexto=async(nome)=>{await ev('Emulation.setEmulatedMedia',{media:'print'});const pdf=await ev('Page.printToPDF',{printBackground:true,preferCSSPageSize:true});await ev('Emulation.setEmulatedMedia',{media:''});const f='/tmp/t141-'+nome+'.pdf';fs.writeFileSync(f,Buffer.from(pdf.data,'base64'));return {n:+execSync('pdfinfo '+f).toString().match(/Pages:\s+(\d+)/)[1],t:execSync('pdftotext -layout '+f+' -').toString()};};
@@ -248,7 +248,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   ok((await listar('Receitas')).length===1,'celular: substituir deixa um arquivo');
   await E(`ReceituarioUI.setAba('atendimentos')`);await E(`ReceituarioUI.setTipo('risco-cirurgico-m')`);await sleep(250);
   await escolher('Riscos');
-  ok((await rotulo())==='Pasta do risco cirúrgico: Riscos | Trocar pasta','celular: pasta do risco');
+  ok((await rotulo())==='risco:Riscos','celular: pasta do risco');
   await semRolagem('risco');
   await shot('t141-pasta-risco-mobile.png',true);
   await E(`ReceituarioUI.setAba('encaminhamentos')`);await sleep(250);

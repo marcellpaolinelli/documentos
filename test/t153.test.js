@@ -38,14 +38,14 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
     return true;})()`);
   const limpar=async()=>E(`(async function(){var root=await navigator.storage.getDirectory();for await (var e of root.values()){await root.removeEntry(e.name,{recursive:true});}await new Promise(r=>{var q=indexedDB.deleteDatabase('documentos-config');q.onsuccess=q.onerror=q.onblocked=()=>r();});return true;})()`);
   const recarregar=async()=>{await ev('Page.reload',{ignoreCache:true});await sleep(1600);await instalar();await sleep(300);};
-  const local=async(l)=>{await E(`document.getElementById('btrocar-local').click()`);await sleep(200);await E(`document.querySelector('#locais-lista button[data-local="${l}"]').click()`);await sleep(300);};
+  const local=async(l)=>{await E(`document.getElementById('local-pill').click()`);await sleep(150);await E(`document.querySelector('#local-menu button[data-local-opt="${l}"]').click()`);await sleep(300);};
   const localAtivo=()=>E(`document.getElementById('local-nome').textContent`);
   const tela=async(aba,tipo)=>{await E(`ReceituarioUI.setAba('${aba}')`);if(tipo)await E(`ReceituarioUI.setTipo('${tipo}')`);await sleep(250);};
   const escolher=async(nome)=>{await E(`window.__escolher=${JSON.stringify(nome)}`);await E(`document.getElementById('bpasta').click()`);await sleep(300);};
   const salvar=async()=>{await E(`document.getElementById('bdocx').click()`);await sleep(450);};
   const dlgAberto=async()=>!(await E(`document.getElementById('dlg-existe').hidden`));
   const resp=async(b)=>{await E(`document.getElementById('${b}').click()`);await sleep(450);};
-  const rotulo=()=>E(`document.getElementById('pasta-rotulo').textContent+' '+document.getElementById('pasta-nome').textContent+' | '+document.getElementById('bpasta').textContent`);
+  const rotulo=()=>E(`document.getElementById('bpasta').dataset.telaPasta+':'+document.getElementById('pasta-nome').textContent`);
   const listar=d=>E(`(async function(){var out=[];for await (var e of window.__dirs[${JSON.stringify(d)}].values()){out.push(e.name);}return out.sort();})()`);
   const conteudo=async(d,n)=>E(`(async function(){try{return await (await (await window.__dirs[${JSON.stringify(d)}].getFileHandle(${JSON.stringify(n)})).getFile()).text();}catch(e){return null;}})()`);
   const escrever=async(d,n,txt)=>E(`(async function(){var fh=await window.__dirs[${JSON.stringify(d)}].getFileHandle(${JSON.stringify(n)},{create:true});var w=await fh.createWritable();await w.write(${JSON.stringify(txt)});await w.close();})()`);
@@ -54,7 +54,7 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   const idbPut=async(k,d)=>E(`(async function(){var h=window.__dirs[${JSON.stringify(d)}];await new Promise((res,rej)=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var tx=q.result.transaction('config','readwrite');tx.objectStore('config').put(h,${JSON.stringify(k)});tx.oncomplete=res;tx.onerror=rej;};});})()`);
   const idbDel=async(ks)=>E(`new Promise((res,rej)=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var tx=q.result.transaction('config','readwrite');var st=tx.objectStore('config');${JSON.stringify(ks)}.forEach(k=>st.delete(k));tx.oncomplete=()=>res(true);tx.onerror=rej;};})`);
   const shot=async(nome)=>{const s=await ev('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(PREV,nome),Buffer.from(s.data,'base64'));};
-  const NENHUMA='nenhuma (o arquivo será baixado)';
+  const NENHUMA='Download';
   await ev('Runtime.enable');await ev('Page.enable');
 
   await ev('Page.navigate',{url:URL0});await sleep(1300);
@@ -65,11 +65,11 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   ok((await localAtivo())==='Prefeitura de Congonhal','começa na Prefeitura de Congonhal: '+await localAtivo());
   await tela('receituarios');
   await escolher('CongReceitas');
-  ok((await rotulo())==='Pasta da receita: CongReceitas | Trocar pasta','Congonhal receita: '+await rotulo());
+  ok((await rotulo())==='receita:CongReceitas','Congonhal receita: '+await rotulo());
   ok((await E(`window.__pickerCalls.join()`))==='dp-congon-receita','seletor com id do local e da tela: '+await E(`window.__pickerCalls.join()`));
   await tela('atendimentos','risco-cirurgico-f');
   await escolher('CongRiscos');
-  ok((await rotulo())==='Pasta do risco cirúrgico: CongRiscos | Trocar pasta','Congonhal risco: '+await rotulo());
+  ok((await rotulo())==='risco:CongRiscos','Congonhal risco: '+await rotulo());
   let db=await idb();
   ok(db['pasta:congonhal:receita']==='CongReceitas' && db['pasta:congonhal:risco']==='CongRiscos','chaves pasta:congonhal:<tela>: '+JSON.stringify(db));
   ok(Object.values(db).every(v=>v==='directory'||typeof v==='string') && Object.keys(db).every(k=>/^pasta:/.test(k)),'IndexedDB guarda só handles de pasta');
@@ -78,9 +78,9 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   for(const [id,nome] of [['integra','Íntegra'],['imesp','Imesp'],['mais-saude','Mais Saúde'],['pronto-atendimento','Pronto Atendimento']]){
     await local(id);
     ok((await localAtivo())===nome,'local ativo '+nome);
-    ok((await rotulo())==='Pasta do risco cirúrgico: '+NENHUMA+' | Escolher pasta',nome+' risco sem pasta (não herda Congonhal): '+await rotulo());
+    ok((await rotulo())==='risco:Download',nome+' risco sem pasta (não herda Congonhal): '+await rotulo());
     await tela('receituarios');
-    ok((await rotulo())==='Pasta da receita: '+NENHUMA+' | Escolher pasta',nome+' receita sem pasta (não herda Congonhal): '+await rotulo());
+    ok((await rotulo())==='receita:Download',nome+' receita sem pasta (não herda Congonhal): '+await rotulo());
     await tela('atendimentos','risco-cirurgico-f');
   }
   db=await idb();
@@ -95,23 +95,23 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   console.log('# 3. escolher pastas próprias em outros locais e trocar de local');
   await local('imesp'); await tela('receituarios');
   await escolher('ImespReceitas');
-  ok((await rotulo())==='Pasta da receita: ImespReceitas | Trocar pasta','Imesp receita: '+await rotulo());
+  ok((await rotulo())==='receita:ImespReceitas','Imesp receita: '+await rotulo());
   ok((await E(`window.__pickerCalls.slice(-1)[0]`))==='dp-imesp-receita','seletor do Imesp com id próprio: '+await E(`window.__pickerCalls.slice(-1)[0]`));
   await local('integra'); await tela('atendimentos','risco-cirurgico-m');
   await escolher('IntegraRiscos');
-  ok((await rotulo())==='Pasta do risco cirúrgico: IntegraRiscos | Trocar pasta','Íntegra risco: '+await rotulo());
+  ok((await rotulo())==='risco:IntegraRiscos','Íntegra risco: '+await rotulo());
   await local('integra'); await tela('receituarios');
-  ok((await rotulo())==='Pasta da receita: '+NENHUMA+' | Escolher pasta','Íntegra receita continua sem pasta (pasta do risco não vale para a receita): '+await rotulo());
+  ok((await rotulo())==='receita:Download','Íntegra receita continua sem pasta (pasta do risco não vale para a receita): '+await rotulo());
   await local('congonhal');
-  ok((await rotulo())==='Pasta da receita: CongReceitas | Trocar pasta','trocar para Congonhal atualiza o rótulo na hora (receita): '+await rotulo());
+  ok((await rotulo())==='receita:CongReceitas','trocar para Congonhal atualiza o rótulo na hora (receita): '+await rotulo());
   await local('imesp');
-  ok((await rotulo())==='Pasta da receita: ImespReceitas | Trocar pasta','trocar para Imesp atualiza o rótulo na hora (receita): '+await rotulo());
+  ok((await rotulo())==='receita:ImespReceitas','trocar para Imesp atualiza o rótulo na hora (receita): '+await rotulo());
   await tela('atendimentos','risco-cirurgico-f');
-  ok((await rotulo())==='Pasta do risco cirúrgico: '+NENHUMA+' | Escolher pasta','Imesp risco sem pasta: '+await rotulo());
+  ok((await rotulo())==='risco:Download','Imesp risco sem pasta: '+await rotulo());
   await local('integra');
-  ok((await rotulo())==='Pasta do risco cirúrgico: IntegraRiscos | Trocar pasta','trocar para Íntegra atualiza o rótulo na hora (risco): '+await rotulo());
+  ok((await rotulo())==='risco:IntegraRiscos','trocar para Íntegra atualiza o rótulo na hora (risco): '+await rotulo());
   await local('congonhal');
-  ok((await rotulo())==='Pasta do risco cirúrgico: CongRiscos | Trocar pasta','Congonhal risco intacto: '+await rotulo());
+  ok((await rotulo())==='risco:CongRiscos','Congonhal risco intacto: '+await rotulo());
   db=await idb();
   ok(db['pasta:imesp:receita']==='ImespReceitas' && db['pasta:integra:risco']==='IntegraRiscos' && db['pasta:congonhal:receita']==='CongReceitas' && !('pasta:imesp:risco' in db),'chaves separadas por local e tela: '+JSON.stringify(db));
 
@@ -139,15 +139,15 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   console.log('# 5. recarregar mantém a pasta de cada local');
   await local('imesp'); await recarregar();
   await tela('receituarios');
-  ok((await localAtivo())==='Imesp' && (await rotulo())==='Pasta da receita: ImespReceitas | Trocar pasta','após recarregar no Imesp: '+await localAtivo()+' / '+await rotulo());
+  ok((await localAtivo())==='Imesp' && (await rotulo())==='receita:ImespReceitas','após recarregar no Imesp: '+await localAtivo()+' / '+await rotulo());
   await local('congonhal');
-  ok((await rotulo())==='Pasta da receita: CongReceitas | Trocar pasta','após recarregar, Congonhal receita: '+await rotulo());
+  ok((await rotulo())==='receita:CongReceitas','após recarregar, Congonhal receita: '+await rotulo());
   await tela('atendimentos','risco-cirurgico-f');
-  ok((await rotulo())==='Pasta do risco cirúrgico: CongRiscos | Trocar pasta','após recarregar, Congonhal risco: '+await rotulo());
+  ok((await rotulo())==='risco:CongRiscos','após recarregar, Congonhal risco: '+await rotulo());
   await local('integra');
-  ok((await rotulo())==='Pasta do risco cirúrgico: IntegraRiscos | Trocar pasta','após recarregar, Íntegra risco: '+await rotulo());
+  ok((await rotulo())==='risco:IntegraRiscos','após recarregar, Íntegra risco: '+await rotulo());
   await tela('receituarios');
-  ok((await rotulo())==='Pasta da receita: '+NENHUMA+' | Escolher pasta','após recarregar, Íntegra receita sem pasta: '+await rotulo());
+  ok((await rotulo())==='receita:Download','após recarregar, Íntegra receita sem pasta: '+await rotulo());
 
   console.log('# 6. prévias');
   await local('congonhal'); await tela('receituarios'); await porNome('P. EXEMPLO'); await sleep(200);
@@ -169,9 +169,9 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   ok(['exames','atendimentos','prescricoes','encaminhamentos'].every(t=>db['pasta:congonhal:'+t]==='Antiga'),'migração: pasta única antiga → pasta:congonhal:<tela> nas telas sem pasta própria');
   ok(!Object.keys(db).some(k=>/^pasta:(integra|imesp|mais-saude|pronto-atendimento):/.test(k)),'migração não cria pastas para outros locais');
   await tela('receituarios');
-  ok((await rotulo())==='Pasta da receita: CongReceitas | Trocar pasta','Congonhal receita após migração: '+await rotulo());
+  ok((await rotulo())==='receita:CongReceitas','Congonhal receita após migração: '+await rotulo());
   await tela('prescricoes');
-  ok((await rotulo())==='Pasta das prescrições padrão: Antiga | Trocar pasta','Congonhal prescrições após migração (pasta antiga): '+await rotulo());
+  ok((await rotulo())==='prescricoes:Antiga','Congonhal prescrições após migração (pasta antiga): '+await rotulo());
   for(const id of ['integra','imesp','mais-saude','pronto-atendimento']){
     await local(id);
     let r1=await rotulo();
@@ -182,7 +182,7 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   await local('congonhal'); await tela('receituarios');
   await escolher('ImespReceitas'); // troca a pasta da receita em Congonhal
   await recarregar(); await tela('receituarios');
-  ok((await rotulo())==='Pasta da receita: ImespReceitas | Trocar pasta','pasta trocada em Congonhal não é sobrescrita pela migração ao recarregar: '+await rotulo());
+  ok((await rotulo())==='receita:ImespReceitas','pasta trocada em Congonhal não é sobrescrita pela migração ao recarregar: '+await rotulo());
 
   console.log('# 8. armazenamento');
   const ks=await E(`Object.keys(localStorage).concat(Object.keys(sessionStorage)).join()`);

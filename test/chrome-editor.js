@@ -620,7 +620,7 @@ async function waitPort() {
       swInfo=await esperarSW();
     }
     if(!swInfo||!swInfo.ok) throw new Error('SW não ficou pronto: '+JSON.stringify(swInfo));
-    if(swInfo.keys.join()!=='documentos-v21') throw new Error('caches esperados só documentos-v21: '+swInfo.keys.join());
+    if(swInfo.keys.join()!=='documentos-v22') throw new Error('caches esperados só documentos-v22: '+swInfo.keys.join());
     if(!/\/documentos\/sw\.js$/.test(swInfo.script||'')) throw new Error('escopo inesperado do SW: '+swInfo.script);
     const vazou=await evalFn(`(async function(){
       var keys=await caches.keys();
@@ -1189,9 +1189,8 @@ async function waitPort() {
     await evalFn(`document.getElementById('bpasta').click()`);
     await sleep(300);
     console.log('opfs:', await evalFn(`window.__opfs?window.__opfs.name:'sem opfs'`), '| suporta:', await evalFn(`typeof window.showDirectoryPicker`), '| seguro:', await evalFn(`window.isSecureContext`), '| msg:', await evalFn(`document.getElementById('msg').textContent`));
-    if(await evalFn(`document.getElementById('pasta-rotulo').textContent`)!=='Pasta dos exames:') throw new Error('rótulo da pasta dos exames: '+await evalFn(`document.getElementById('pasta-rotulo').textContent`));
-    if(await evalFn(`document.getElementById('bpasta').textContent`)!=='Trocar pasta') throw new Error('nome da pasta não apareceu');
-    if(await evalFn(`document.getElementById('bpasta').textContent`)!=='Trocar pasta') throw new Error('botão deveria virar Trocar pasta');
+    if(await evalFn(`document.getElementById('bpasta').dataset.telaPasta`)!=='exames') throw new Error('tela da pasta dos exames: '+await evalFn(`document.getElementById('bpasta').dataset.telaPasta`));
+    if(/\bpasta\b/i.test(await evalFn(`document.getElementById('bpasta').textContent`))) throw new Error('chip não deve escrever Pasta: '+await evalFn(`document.getElementById('bpasta').textContent`));
     await evalFn(`ReceituarioUI.setTipo('mapa');(function(){var p=Receituario.estrutura('mapa').slice();p[0]='NOME: P. EXEMPLO';ReceituarioUI.preencher(p);})()`);
     await evalFn(`document.getElementById('bdocx').click()`); await sleep(300);
     // t141: nome repetido abre o diálogo; "Salvar como novo" gera o sufixo (2), (3)
@@ -1209,7 +1208,7 @@ async function waitPort() {
     await evalFn(`ReceituarioUI.setAba('exames')`);
     await ev('Page.reload',{ignoreCache:false}); await sleep(1500);
     const idbHandle=await evalFn(`new Promise(r=>{var q=indexedDB.open('documentos-config',1);q.onsuccess=()=>{var db=q.result;var tx=db.transaction('config','readonly');var g=tx.objectStore('config').get('pasta:congonhal:exames');g.onsuccess=()=>r(g.result?('kind='+g.result.kind+' nome='+g.result.name):'vazio');};q.onerror=()=>r('erro');})`,true);
-    console.log('handle guardado no IndexedDB:', idbHandle, '| rótulo após recarregar:', await evalFn(`document.getElementById('pasta-rotulo').textContent+' '+document.getElementById('pasta-nome').textContent||'(vazio)'`));
+    console.log('handle guardado no IndexedDB:', idbHandle, '| rótulo após recarregar:', await evalFn(`document.getElementById('bpasta').dataset.telaPasta+': '+document.getElementById('pasta-nome').textContent||'(vazio)'`));
     // permissão negada → download normal
     await evalFn(`(function(){
       window.__ultimoDownload=null;
@@ -1239,7 +1238,7 @@ async function waitPort() {
     // ---- t117: layout de celular (≤ 768px) sem rolagem horizontal ----
     {
       const medir=`(function(){var de=document.documentElement;var W=de.clientWidth;var ruins=[];
-        [].forEach.call(document.querySelectorAll('.bar button, .bar select, .abas button, #checklist:not(.oculto) *, #page, #pilha .page'),function(e){
+        [].forEach.call(document.querySelectorAll('.mobile-bar button, .bar button, .bar select, body.menu-aberto .abas button, #checklist:not(.oculto) *, #page, #pilha .page'),function(e){
           if(!e.getClientRects().length) return; var cs=getComputedStyle(e); if(cs.visibility==='hidden') return;
           var alvo=e.closest('.abas'); if(alvo&&alvo.scrollWidth>alvo.clientWidth+1) return; // abas roláveis
           var r=e.getBoundingClientRect(); if(r.width>0&&(r.right>W+1||r.left<-1)) ruins.push((e.id?'#'+e.id:e.tagName+'.'+e.className)+' '+Math.round(r.left)+'..'+Math.round(r.right));

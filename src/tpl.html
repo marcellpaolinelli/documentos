@@ -14,29 +14,166 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--g:#1f6f5c;--g2:#185a4b}
+:root{
+  --accent:#1D5B9B;
+  --bar:#1D5B9B;
+  --soft:#EAF2FB;
+  --border:#BDD6F2;
+  --text:#14406E;
+  --g:var(--accent);
+  --g2:var(--text);
+}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#1c2421}
-.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--g);color:#fff;padding:8px 16px;min-height:48px}
-.bar h1{margin:0 12px 0 0;font-size:16px;font-weight:600}
-.abas{display:flex;align-items:stretch;gap:0}
-.abas button{background:transparent;color:#fff;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
-.abas button:hover{background:#ffffff18}
-.abas button[aria-selected="true"]{background:#ffffff28;border-bottom-color:#fff}
-.tipo-wrap{display:flex;align-items:center;gap:8px}
+html,body{margin:0;min-height:100%;background:#EEF1F4;font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+
+/* ===== Opção A: Menu lateral fixo + barra superior limpa ===== */
+.app-shell{display:flex;min-height:100vh;background:#EEF1F4}
+.sidebar-backdrop{display:none}
+.sidebar{
+  width:234px;flex:0 0 234px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  background:#FFFFFF;border-right:1px solid #E2E8F0;border-top:3px solid var(--bar);
+  display:flex;flex-direction:column;padding:16px 12px 14px;z-index:40;
+}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 6px 14px}
+.brand-ico{
+  width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  background:var(--soft);color:var(--text);border:1px solid var(--border);
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.brand h1{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0F172A}
+.local-label,.nav-label{
+  font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+  color:#64748B;padding:0 6px 6px;
+}
+.local-ativo{position:relative;margin-bottom:16px}
+.local-pill{
+  display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  background:var(--soft);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;font-weight:600;
+  cursor:pointer;text-align:left;transition:filter .12s ease;
+}
+.local-pill:hover{filter:brightness(.97)}
+.local-pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.local-pill-left{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.local-pill-left #local-nome,.local-pill-left #local-nome-mob{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.local-dot{width:8px;height:8px;border-radius:999px;background:var(--bar);flex-shrink:0}
+.local-ativo .prov{display:block;margin:5px 6px 0;font-size:11px;color:#64748B}
+.local-ativo .prov[hidden]{display:none}
+.local-menu{
+  position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:70;
+  background:#FFFFFF;border:1px solid #DCE3EC;border-radius:10px;
+  box-shadow:0 12px 28px rgba(15,23,42,.16);padding:5px;display:flex;flex-direction:column;gap:2px;
+}
+.local-menu[hidden]{display:none}
+.local-opt{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:8px 9px;border:0;border-radius:7px;background:transparent;
+  color:#1E293B;font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer;
+}
+.local-opt:hover{background:#F1F5F9}
+.local-opt[aria-selected="true"]{background:var(--soft);color:var(--text);font-weight:600}
+.local-opt .opt-dot{width:8px;height:8px;border-radius:999px;flex-shrink:0}
+.local-opt .opt-chk{margin-left:auto;color:var(--accent);font-size:12px;font-weight:700}
+
+.abas{display:flex;flex-direction:column;gap:3px;flex:1}
+.abas button{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:9px 10px;border:0;border-radius:8px;background:transparent;
+  color:#475569;font:inherit;font-size:13.5px;font-weight:500;text-align:left;
+  cursor:pointer;position:relative;transition:background .12s ease,color .12s ease;
+}
+.abas button svg{color:#64748B;flex-shrink:0}
+.abas button:hover{background:#F8FAFC;color:#0F172A}
+.abas button[aria-selected="true"]{background:var(--soft);color:var(--text);font-weight:600}
+.abas button[aria-selected="true"]::before{
+  content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;
+  border-radius:999px;background:var(--bar);
+}
+.abas button[aria-selected="true"] svg{color:var(--text)}
+.abas button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#aba-conversao[hidden]{display:none}
+
+.sidebar-footer{border-top:1px solid #F1F5F9;padding-top:10px;margin-top:10px}
+.sair-btn{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:8px 10px;border-radius:8px;border:0;background:transparent;
+  color:#64748B;font:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left;
+}
+.sair-btn:hover{background:#F8FAFC;color:#0F172A}
+.sair-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.main-col{
+  flex:1;min-width:0;display:flex;flex-direction:column;
+  border-top:3px solid var(--bar);background:#EEF1F4;
+}
+.mobile-bar{display:none}
+
+.bar{
+  min-height:58px;background:#FFFFFF;border-bottom:1px solid #E2E8F0;
+  padding:8px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  position:sticky;top:0;z-index:20;
+}
+.tipo-wrap{display:flex;align-items:center;gap:8px;min-width:0}
 .tipo-wrap.oculto{display:none}
-.bar label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.9}
-.bar select{border:0;border-radius:5px;padding:7px 10px;font:inherit;font-size:13px;min-width:220px;background:#fff;color:#1c2421}
+.bar label{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#64748B;white-space:nowrap}
+.bar select{
+  border:1px solid #CBD5E1;border-radius:7px;padding:7px 10px;font:inherit;font-size:13px;font-weight:500;
+  min-width:205px;background:#FFFFFF;color:#0F172A;cursor:pointer;
+}
+.bar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .bar button.oculto{display:none}
-.bar .acoes{display:flex;gap:8px;align-items:center;margin-left:auto}
-.bar button{border:0;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
-.bar button.pri{background:#fff;color:var(--g);padding:10px 18px;font-size:15px;box-shadow:0 1px 0 #0002}
-.bar button.pri:hover{background:#f3f8f6}
-.bar button.sec{background:transparent;color:#fff;border:1px solid #ffffffaa;padding:7px 12px;font-size:13px}
-.bar button.sec:hover{background:#ffffff22}
-.bar #msg{font-size:12px;min-width:8em}
-.stage{display:flex;justify-content:center;padding:24px 16px 48px}
-.page{width:210mm;min-height:297mm;background:#fff;box-shadow:0 4px 24px #0003;position:relative;padding:0 14.98mm 22.51mm 15.01mm;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;color:#000;text-align:left}
+.bar .acoes{display:flex;gap:7px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.bar button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:7px;font:inherit;font-weight:600;font-size:12.5px;line-height:1;
+  padding:8px 11px;cursor:pointer;white-space:nowrap;border:1px solid transparent;
+  transition:background .12s ease,border-color .12s ease,filter .12s ease;
+}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.bar button.pri{
+  background:var(--accent);color:#FFFFFF;border-color:var(--accent);
+  padding:9px 14px;font-size:13px;
+  box-shadow:0 1px 2px rgba(15,23,42,.12),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.bar button.pri:hover{filter:brightness(.93)}
+.bar button.sec{background:#FFFFFF;color:#334155;border-color:#CBD5E1}
+.bar button.sec:hover{background:#F8FAFC;border-color:#94A3B8}
+.bar button.sec-hi{background:var(--soft);color:var(--text);border-color:var(--border)}
+.bar button.sec-hi:hover{filter:brightness(.96)}
+.bar button.ghost{background:transparent;color:#64748B;border-color:transparent;padding:8px 8px}
+.bar button.ghost:hover{background:#F1F5F9;color:#0F172A}
+.bar button:disabled{opacity:.6;cursor:progress}
+
+/* Chip de pasta: somente ícone de pasta + nome curto (ou "Download"), sem a palavra "Pasta" */
+.pasta{display:inline-flex;align-items:center}
+.pasta .pasta-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#F8FAFC;color:#0F172A;border:1px solid #DCE3EC;
+  border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;
+  cursor:pointer;max-width:190px;
+}
+.pasta .pasta-chip:hover{background:#F1F5F9;border-color:#CBD5E1}
+.pasta .pasta-chip svg{color:#64748B;flex-shrink:0}
+.pasta #pasta-nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Toast flutuante discreto no canto inferior direito */
+#msg.toast{
+  position:fixed;right:22px;bottom:20px;z-index:90;
+  display:inline-flex;align-items:center;gap:10px;
+  background:#1E293B;color:#F8FAFC;
+  padding:11px 16px;border-radius:10px;font-size:13px;font-weight:500;
+  box-shadow:0 10px 28px rgba(15,23,42,.22),0 0 0 1px rgba(255,255,255,.06);
+  max-width:min(420px,calc(100vw - 32px));
+}
+#msg.toast:empty{display:none}
+#msg.toast::before{
+  content:'';width:20px;height:20px;border-radius:999px;flex-shrink:0;
+  background:#10B981 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/12px 12px no-repeat;
+}
+
+/* ===== Folha A4 (inalterada nas medidas e fontes médicas) ===== */
+.stage{display:flex;justify-content:center;padding:20px 18px 48px;gap:18px;align-items:flex-start;flex:1;min-width:0}
+.page{width:210mm;min-height:297mm;background:#fff;box-shadow:0 2px 14px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.05);position:relative;padding:0 14.98mm 22.51mm 15.01mm;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;color:#000;text-align:left;flex-shrink:0}
 .hdr{padding-top:4.99mm;height:34.5mm;position:relative;margin:0 -14.98mm 0 -15.01mm;pointer-events:none;user-select:none}
 .hdr .l1{position:absolute;left:15.01mm;top:19.5mm;margin-top:-14mm;width:54.79mm;height:18.01mm;background:var(--timbre-logo,url(@@LOGO@@)) 0 0/100% 100% no-repeat}
 .hdr .l2{position:absolute;left:78mm;top:12.2mm;width:68.81mm;height:15.35mm;background:var(--timbre-end,url(@@END@@)) -50.47mm -2.19mm/119.28mm 22.18mm no-repeat}
@@ -47,7 +184,6 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 #editor p.bloco,.editor-imp p.bloco{margin:0 0 8pt}
 #editor .subw,.editor-imp .subw{text-decoration:underline}
 #editor p.centro,.editor-imp p.centro{text-align:center}
-
 #editor p.dest,.editor-imp p.dest{background:#ff0}
 #editor p.tabs,.editor-imp p.tabs{white-space:pre;tab-size:35.45pt;-moz-tab-size:35.45pt}
 #editor p.qpag,.editor-imp p.qpag{break-before:page;page-break-before:always}
@@ -57,48 +193,33 @@ html,body{margin:0;min-height:100%;background:#dfe5e2;font-family:'IBM Plex Sans
 .page.exame #data,.page.exame .data-imp{position:absolute;left:15.01mm;right:14.98mm;bottom:22.51mm;margin:0}
 .page.exame #editor,.page.exame .editor-imp{padding-bottom:20pt}
 .page.sem-data #data{display:none}
-@media(max-width:900px){.bar .acoes{margin-left:0}.bar select{min-width:160px;flex:1}.abas{width:100%;order:2}}
-@media print{
-  @page{size:A4;margin:0}
-  .checklist{display:none!important}
-  body.imprimindo-varios .stage>.page,body.imprimindo-varios #pilha{display:none!important}
-  body.imprimindo-varios #impressao{display:block!important}
-  #impressao .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
-  body.pilha-ativa #pilha .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
-  body.pilha-ativa #pilha .page:last-child{break-after:auto;page-break-after:auto}
-  #impressao .page:last-child{break-after:auto;page-break-after:auto}
-  html,body{margin:0;padding:0;background:#fff!important;color:#000}
-  .bar,.stage{background:transparent}
-  .bar,#msg{display:none!important}
-  .stage{display:block;padding:0;margin:0}
-  .page{width:210mm;min-height:297mm;margin:0;box-shadow:none;background:#fff;overflow:hidden}
-  .page.exame{height:297mm;min-height:297mm}
-  #editor,#editor p{caret-color:transparent;outline:none}
-  #editor p,#data{font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-transform:uppercase;color:#000}
-  #editor .lpa,.editor-imp .lpa,#data .lpa,.data-imp .lpa{text-transform:none}
-  .hdr,.l1,.l2,.ln,.page{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
 
-.checklist{width:250px;flex:0 0 250px;background:#fff;border-radius:8px;box-shadow:0 2px 12px #0002;padding:14px 14px 16px;align-self:flex-start;position:sticky;top:16px;font-size:13px}
+/* Checklist lateral */
+.checklist{
+  width:218px;flex:0 0 218px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);padding:14px 13px 16px;
+  align-self:flex-start;position:sticky;top:74px;font-size:12.5px;
+}
 .checklist.oculto{display:none}
-.checklist h2{margin:0 0 4px;font-size:14px;color:var(--g)}
-.checklist p.dica{margin:0 0 10px;font-size:12px;color:#556}
-.checklist label{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:4px;cursor:pointer}
-.checklist label:hover{background:#eef4f1}
-.checklist input{width:16px;height:16px;accent-color:var(--g)}
-.checklist .todos{border-bottom:1px solid #dde5e1;margin-bottom:4px;padding-bottom:6px;font-weight:600}
-#medicamentos{margin-top:14px;border-top:1px solid #dde5e1;padding-top:10px}
+.checklist h2{margin:0 0 4px;font-size:13.5px;font-weight:600;color:#0F172A}
+.checklist p.dica{margin:0 0 10px;font-size:11.5px;line-height:1.35;color:#64748B}
+.checklist label{display:flex;align-items:center;gap:8px;padding:4.5px 4px;border-radius:5px;cursor:pointer;color:#1E293B}
+.checklist label:hover{background:#F8FAFC}
+.checklist input{width:15px;height:15px;accent-color:var(--accent);flex-shrink:0}
+.checklist .todos{border-bottom:1px solid #F1F5F9;margin-bottom:4px;padding-bottom:7px;font-weight:600}
+#medicamentos{margin-top:14px;border-top:1px solid #F1F5F9;padding-top:10px}
 #medicamentos.oculto{display:none}
-.checklist .acoes-check{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.checklist button{border:0;border-radius:6px;font:inherit;font-weight:600;padding:9px 10px;cursor:pointer}
-.checklist button.pri{background:var(--g);color:#fff}
-.checklist button.sec{background:#eef4f1;color:var(--g)}
-.stage{gap:20px;align-items:flex-start}
+.checklist .acoes-check{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.checklist button{border-radius:7px;font:inherit;font-size:12px;font-weight:600;padding:8px 10px;cursor:pointer;border:1px solid transparent}
+.checklist button.pri{background:var(--accent);color:#FFFFFF;border-color:var(--accent)}
+.checklist button.pri:hover{filter:brightness(.93)}
+.checklist button.sec{background:var(--soft);color:var(--text);border-color:var(--border)}
+.checklist button.sec:hover{filter:brightness(.96)}
+
 #pilha{display:none;flex-direction:column;gap:24px}
-#pilha .page{scroll-margin-top:12px}
+#pilha .page{scroll-margin-top:72px}
 #pilha .page.destaque{animation:destaque-pilha 1.6s ease-out}
-@keyframes destaque-pilha{0%{box-shadow:0 0 0 4px #2f7d62,0 2px 12px #0002}100%{box-shadow:0 2px 12px #0002}}
-@media print{#pilha .page.destaque{animation:none}}
+@keyframes destaque-pilha{0%{box-shadow:0 0 0 4px var(--accent),0 2px 12px #0002}100%{box-shadow:0 2px 12px #0002}}
 body.pilha-ativa #pilha{display:flex}
 body.pilha-ativa #page{display:none}
 #pilha .editor-pilha{outline:none;padding-top:calc(6mm + 18pt);min-height:48mm;caret-color:#1c2421}
@@ -114,124 +235,88 @@ body.pilha-ativa #page{display:none}
 #pilha .page.exame .data-pilha{position:absolute;left:15.01mm;right:14.98mm;bottom:22.51mm;margin:0}
 #pilha .page.sem-data .data-pilha{display:none}
 #pilha .page.exame .editor-pilha{padding-bottom:20pt}
-.pasta{display:flex;align-items:center;gap:6px;font-size:12px}
-.pasta button{background:transparent;color:#fff;border:1px solid #ffffffaa;border-radius:6px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
-.pasta #pasta-nome{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
 #impressao{display:none}
-/* t141: diálogo de arquivo já existente */
-.dlg-fundo{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+
+/* Diálogo de arquivo já existente */
+.dlg-fundo{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
 .dlg-fundo[hidden]{display:none}
-.dlg{background:#fff;border-radius:10px;box-shadow:0 8px 32px #0005;max-width:460px;width:100%;padding:20px 22px 18px;font-size:14px}
-.dlg h2{margin:0 0 10px;font-size:17px;color:var(--g)}
-.dlg p{margin:0 0 8px;line-height:1.4}
-.dlg .dlg-arq{font-weight:600;word-break:break-word}
-.dlg .dlg-nota{font-size:12px;color:#556}
-.dlg .dlg-acoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
-.dlg button{border:0;border-radius:6px;font:inherit;font-weight:600;padding:9px 14px;cursor:pointer}
-.dlg button.pri{background:var(--g);color:#fff}
-.dlg button.sec{background:#eef4f1;color:var(--g)}
-.dlg button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-.pasta #pasta-rotulo{font-size:12px;opacity:.95;white-space:nowrap}
-/* t117: celular e tablet em pé (≤ 768px). No computador nada muda. */
-.chk-recolher{display:none}
-@media screen and (max-width:768px){
-  html,body{overflow-x:hidden}
-  .bar{padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px));gap:8px}
-  .bar h1{margin-right:4px}
-  .tipo-wrap{flex:1 1 160px;min-width:0}
-  .bar select{min-width:0;width:100%;flex:1}
-  .bar .acoes{margin-left:0;width:100%;flex-wrap:wrap;gap:6px;order:3}
-  .bar .acoes button.pri{padding:9px 12px;font-size:14px}
-  .bar .acoes button.sec{padding:7px 10px}
-  .bar #msg{flex:1 1 100%;min-width:0}
-  .bar #msg:empty{display:none}
-  .abas{order:4;width:100%}
-  .abas{flex-wrap:wrap;overflow-x:visible}
-  .abas button{flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-size:13.5px}
-  .stage{flex-direction:column;align-items:stretch;gap:12px;padding:12px calc(8px + env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
-  .checklist{width:100%;flex:0 0 auto;position:static;padding:10px 12px 12px}
-  .checklist .chk-recolher{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:var(--g);padding:4px 2px;font-size:14px;text-align:left}
-  .checklist h2#chk-titulo{display:none}
-  .checklist .chk-seta{font-size:12px}
-  .checklist.recolhido > :not(.chk-recolher){display:none}
-  .checklist .acoes-check{flex-direction:row;flex-wrap:wrap}
-  .checklist .acoes-check button{flex:1 1 140px}
-  .pasta{flex-wrap:wrap}
-  .pasta #pasta-nome{max-width:100%}
-  .dlg .dlg-acoes button{flex:1 1 120px}
-  #page,#pilha{zoom:var(--esc-folha,1);align-self:center}
-  #pilha{align-items:center}
-}
-/* t147: tela de login e tela Locais de Atendimento */
-html.t147-login body>header,html.t147-login body>.stage,html.t147-login body>.dlg-fundo,html.t147-login #tela-locais,
-html.t147-locais body>header,html.t147-locais body>.stage,html.t147-locais body>.dlg-fundo,html.t147-locais #tela-login{display:none!important}
+.dlg{background:#fff;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.24);max-width:460px;width:100%;padding:22px 24px 20px;font-size:14px}
+.dlg h2{margin:0 0 10px;font-size:17px;color:#0F172A}
+.dlg p{margin:0 0 8px;line-height:1.45;color:#334155}
+.dlg .dlg-arq{font-weight:600;word-break:break-word;color:#0F172A}
+.dlg .dlg-nota{font-size:12px;color:#64748B}
+.dlg .dlg-acoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.dlg button{border:1px solid transparent;border-radius:7px;font:inherit;font-weight:600;padding:9px 14px;cursor:pointer}
+.dlg button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dlg button.sec{background:var(--soft);color:var(--text);border-color:var(--border)}
+.dlg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Telas de login e Locais de Atendimento */
+html.t147-login .app-shell,html.t147-login #msg,html.t147-login .dlg-fundo,html.t147-login #tela-locais,
+html.t147-locais .app-shell,html.t147-locais #msg,html.t147-locais .dlg-fundo,html.t147-locais #tela-login{display:none!important}
 html:not(.t147-login) #tela-login,html:not(.t147-locais) #tela-locais{display:none!important}
-.t147-tela{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#dfe5e2}
-.t147-cartao{background:#fff;border-radius:12px;box-shadow:0 4px 24px #0003;width:100%;max-width:380px;padding:26px 24px 24px}
-.t147-cartao h1{margin:0 0 4px;font-size:22px;color:var(--g)}
-.t147-cartao p.sub{margin:0 0 18px;font-size:13px;color:#556}
-.t147-cartao label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
-.t147-cartao input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #b9c7c1;border-radius:6px}
-.t147-cartao input:focus{outline:2px solid var(--g);outline-offset:1px}
-.t147-cartao button.entrar{width:100%;margin-top:18px;border:0;border-radius:6px;background:var(--g);color:#fff;font:inherit;font-weight:600;font-size:16px;padding:11px;cursor:pointer}
-.t147-cartao button.entrar[disabled]{opacity:.6;cursor:progress}
-#login-erro{min-height:1.2em;margin:10px 0 0;color:#b3261e;font-size:13px;font-weight:600}
-.t172-manter{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;font-weight:500;cursor:pointer}
-.t147-cartao .t172-manter input{width:18px;height:18px;margin:0;accent-color:var(--g);flex:none}
+.t147-tela{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#EEF1F4}
+.t147-cartao{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 8px 30px rgba(15,23,42,.08);width:100%;max-width:390px;padding:28px 26px 24px}
+.t147-cartao h1{margin:0 0 4px;font-size:22px;color:#0F172A}
+.t147-cartao p.sub{margin:0 0 18px;font-size:13px;color:#64748B}
+.t147-cartao label{display:block;font-size:12px;font-weight:600;color:#334155;margin:12px 0 4px}
+.t147-cartao input{width:100%;padding:10px 12px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;font-size:15px;color:#0F172A}
+.t147-cartao input:focus{outline:none;border-color:#1D5B9B;box-shadow:0 0 0 3px rgba(29,91,155,.15)}
+.t147-cartao button.entrar{width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;background:#1D5B9B;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.t147-cartao button.entrar:hover{filter:brightness(.93)}
+.t147-cartao button.entrar:disabled{opacity:.6;cursor:wait}
+.t147-cartao #login-erro{min-height:1.2em;margin:10px 0 0;font-size:13px;color:#B91C1C}
+.t147-cartao .t172-manter{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:13px;font-weight:400;color:#334155;cursor:pointer}
+.t147-cartao .t172-manter input{width:18px;height:18px;margin:0;accent-color:#1D5B9B;flex:none}
 .t147-prov{margin:14px 0 0;font-size:12px;color:#8a5a00;background:#fff6df;border:1px solid #f0dca0;border-radius:6px;padding:6px 8px}
 #tela-locais .t147-cartao{max-width:440px}
-.locais-lista{display:flex;flex-direction:column;gap:10px}
-.locais-lista button{border:1px solid #cfe0d9;border-radius:8px;background:#eef4f1;color:var(--g);font:inherit;font-weight:600;font-size:16px;padding:14px 16px;text-align:left;cursor:pointer}
-.locais-lista button:hover,.locais-lista button:focus-visible{background:var(--g);color:#fff;outline:none}
-.locais-lista button small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+.locais-lista{display:flex;flex-direction:column;gap:8px}
+.locais-lista button{
+  display:flex;align-items:center;gap:12px;width:100%;
+  border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC;color:#0F172A;
+  font:inherit;font-weight:600;font-size:15px;padding:13px 15px;text-align:left;cursor:pointer;
+  transition:background .12s ease,border-color .12s ease;
+}
+.locais-lista button:hover,.locais-lista button:focus-visible{background:#EAF2FB;border-color:#BDD6F2;outline:none}
+.locais-lista button{position:relative;padding-left:34px;flex-direction:column;align-items:flex-start;gap:0}
+.locais-lista button::before{content:'';position:absolute;left:14px;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:999px;background:var(--loc-cor,#1D5B9B)}
+.locais-lista button small{display:block;font-weight:400;font-size:12px;color:#64748B;margin-top:2px}
 .locais-rodape{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.locais-rodape button,.local-ativo button,#bsair{border:1px solid #ffffffaa;background:transparent;color:#fff;border-radius:6px;font:inherit;font-size:12px;font-weight:600;padding:7px 10px;cursor:pointer}
-.locais-rodape button{border-color:#b9c7c1;color:var(--g)}
-.local-ativo{display:flex;align-items:center;gap:6px;font-size:12px}
-.local-ativo #local-nome{font-weight:600;white-space:nowrap}
-.local-ativo .prov{opacity:.85;font-size:11px}
-@media screen and (max-width:768px){.local-ativo{flex-wrap:wrap}.t147-tela{align-items:flex-start;padding-top:calc(32px + env(safe-area-inset-top,0px))}}
-@media print{#tela-login,#tela-locais,.local-ativo,#bsair{display:none!important}}
-/* t165: aba Escore Prevent (módulo em src/prevent/; estilos restritos a .ep) */
+.locais-rodape button{border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;border-radius:7px;font:inherit;font-size:12.5px;font-weight:600;padding:8px 12px;cursor:pointer}
+.locais-rodape button:hover{background:#F8FAFC}
+
+/* Aba Escore Prevent */
 @@PREVENT_CSS@@
-#painel-prevent{display:none}
+.ep{--ep-g:var(--accent);--ep-g2:var(--text)}
+#painel-prevent{display:none;flex:1;min-width:0;padding:10px 18px 40px}
 body.modo-prevent #painel-prevent{display:block}
-body.modo-prevent .stage,body.modo-prevent #tipo-wrap,body.modo-prevent #bposo,body.modo-prevent #bcopy,body.modo-prevent #bcopyhtml,body.modo-prevent #bdocx,body.modo-prevent #pasta-wrap,body.modo-prevent #bprint{display:none!important}
-html.t147-login body>#painel-prevent,html.t147-locais body>#painel-prevent{display:none!important}
-@media print{body.modo-prevent .bar,body.modo-prevent .ep-copia-barra{display:none!important}body.modo-prevent{background:#fff!important}}
-/* t174: aba Conversão (do Padrão Softclyn), só em Imesp e Mais Saúde */
-/* t140: anexar exame (Conversão) e painel de conferência */
-#ocr-status{font-size:12px;font-weight:600;background:#ffffff26;border-radius:5px;padding:5px 9px;white-space:nowrap}
+body.modo-prevent .stage,body.modo-prevent #tipo-wrap,body.modo-prevent #bposo,body.modo-prevent #banexar,body.modo-prevent #bcopy,body.modo-prevent #bcopyhtml,body.modo-prevent #bdocx,body.modo-prevent #pasta-wrap,body.modo-prevent #bprint{display:none!important}
+html.t147-login #painel-prevent,html.t147-locais #painel-prevent{display:none!important}
+
+/* Conversão e conferência OCR */
+#ocr-status{font-size:12px;font-weight:600;background:var(--soft);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 9px;white-space:nowrap}
 #ocr-status.oculto{display:none}
-.bar button:disabled{opacity:.6;cursor:progress}
-.page.soltar{outline:3px dashed #2f7d62;outline-offset:6px}
-.conferencia{width:290px;flex:0 0 290px;background:#fff;border-radius:8px;box-shadow:0 2px 12px #0002;padding:12px 14px 14px;align-self:flex-start;position:sticky;top:16px;font-size:12.5px;max-height:calc(100vh - 32px);overflow:auto}
+.page.soltar{outline:3px dashed var(--accent);outline-offset:6px}
+.conferencia{width:270px;flex:0 0 270px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;box-shadow:0 1px 3px rgba(15,23,42,.04);padding:12px 14px 14px;align-self:flex-start;position:sticky;top:74px;font-size:12.5px;max-height:calc(100vh - 90px);overflow:auto}
 .conferencia.oculto,.conferencia.fora-aba{display:none}
-.conferencia .conf-recolher{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;background:transparent;border:0;color:var(--g);font:inherit;font-size:14px;font-weight:600;padding:2px 0 6px;cursor:pointer;text-align:left}
+.conferencia .conf-recolher{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;background:transparent;border:0;color:var(--text);font:inherit;font-size:13.5px;font-weight:600;padding:2px 0 6px;cursor:pointer;text-align:left}
 .conferencia .conf-seta{font-size:11px;font-weight:600;white-space:nowrap}
 .conferencia.recolhido > :not(.conf-recolher){display:none}
-.conferencia p.dica{margin:0 0 8px;font-size:11.5px;color:#556}
-.conferencia .conf-arq{border-top:1px solid #dde5e1;padding-top:8px;margin-top:8px}
-.conferencia h3{margin:0 0 6px;font-size:12.5px;color:#1c2421}
+.conferencia p.dica{margin:0 0 8px;font-size:11.5px;color:#64748B}
+.conferencia .conf-arq{border-top:1px solid #E2E8F0;padding-top:8px;margin-top:8px}
+.conferencia h3{margin:0 0 6px;font-size:12.5px;color:#0F172A}
 .conferencia .conf-avisos{margin:0;padding-left:18px;color:#7a4a00}
 .conferencia .conf-avisos li{margin:0 0 4px;overflow-wrap:anywhere}
-.conferencia .conf-ok{margin:0;color:#2f7d62}
+.conferencia .conf-ok{margin:0;color:#1B6B53}
 .conferencia details{margin-top:6px}
-.conferencia summary{cursor:pointer;color:var(--g);font-weight:600}
-.conferencia pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;background:#f4f7f5;border-radius:5px;padding:8px;max-height:320px;overflow:auto;margin:6px 0 0}
-@media print{.conferencia,#ocr-status{display:none!important}}
-@media screen and (max-width:768px){
-  .conferencia{width:100%;flex:0 0 auto;position:static;max-height:none}
-  #ocr-status{flex:1 1 100%;white-space:normal}
-}
-#aba-conversao[hidden]{display:none}
-/* na Conversão a folha segue o Padrão Softclyn: sem timbre, DejaVu Serif Condensed 11 pt, entrelinha 14,6 pt, margens 20 mm */
+.conferencia summary{cursor:pointer;color:var(--accent);font-weight:600}
+.conferencia pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;background:#F8FAFC;border-radius:6px;padding:8px;max-height:320px;overflow:auto;margin:6px 0 0}
+
+/* Padrão Softclyn (Conversão + todas as abas de Imesp e Mais Saúde) */
 body.modo-conversao .page{padding:20mm 20mm 22.51mm 20mm;font-family:'DejaVu Serif Condensed','DejaVu Serif',serif}
 body.modo-conversao .hdr{display:none}
 body.modo-conversao #editor{padding-top:0}
 body.modo-conversao #editor p,body.modo-conversao #data{line-height:14.6pt;font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt;text-align:left}
-@media print{body.modo-conversao #editor p,body.modo-conversao #data{font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt}}
-/* t178: Imesp e Mais Saúde — todas as abas no Padrão Softclyn: sem timbre, DejaVu Serif Condensed 11 pt, entrelinha 14,6 pt, margens 20 mm */
 body.modo-softclyn .page{padding:20mm 20mm 22.51mm 20mm;font-family:'DejaVu Serif Condensed','DejaVu Serif',serif}
 body.modo-softclyn .hdr{display:none}
 body.modo-softclyn #editor,body.modo-softclyn .editor-imp,body.modo-softclyn #pilha .editor-pilha{padding-top:0}
@@ -240,7 +325,99 @@ body.modo-softclyn #pilha .data-pilha{line-height:normal}
 body.modo-softclyn #editor p.risco,body.modo-softclyn .editor-imp p.risco,body.modo-softclyn #pilha .editor-pilha p.risco{line-height:14.6pt}
 body.modo-softclyn #editor p.centro,body.modo-softclyn .editor-imp p.centro,body.modo-softclyn #pilha .editor-pilha p.centro{text-align:center}
 body.modo-softclyn .page.exame #data,body.modo-softclyn .page.exame .data-imp,body.modo-softclyn #pilha .page.exame .data-pilha{left:20mm;right:20mm}
-@media print{body.modo-softclyn #editor p,body.modo-softclyn #data{font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt}}
+
+/* Responsivo: telas médias desktop */
+@media screen and (max-width:1320px) and (min-width:769px){
+  .sidebar{width:214px;flex:0 0 214px}
+  .stage{overflow-x:auto;justify-content:flex-start}
+}
+
+/* Responsivo: celular e tablet em pé (<= 768px) */
+.chk-recolher{display:none}
+@media screen and (max-width:768px){
+  html,body{overflow-x:hidden}
+  .app-shell{display:block;min-height:100vh}
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;width:268px;max-width:82vw;height:100vh;
+    transform:translateX(-106%);transition:transform .2s ease;z-index:60;
+    box-shadow:0 16px 40px rgba(15,23,42,.26);
+  }
+  body.menu-aberto .sidebar{transform:translateX(0)}
+  body.menu-aberto .sidebar-backdrop{
+    display:block;position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:55;
+  }
+  .main-col{border-top:0;min-height:100vh}
+  .mobile-bar{
+    display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;
+    background:#FFFFFF;border-bottom:1px solid #E2E8F0;border-top:3px solid var(--bar);
+    padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px calc(12px + env(safe-area-inset-left,0px));
+  }
+  .menu-btn{
+    width:36px;height:36px;border-radius:8px;border:1px solid #E2E8F0;background:#F8FAFC;
+    color:#0F172A;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+  }
+  .mobile-aba-nome{font-size:15px;font-weight:700;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mobile-local-wrap{position:relative;margin-left:auto;flex-shrink:0}
+  .local-pill-mob{
+    width:auto;padding:5px 9px;font-size:12.5px;border-radius:999px;gap:6px;
+  }
+  .local-menu-mob{left:auto;right:0;min-width:225px}
+
+  .bar{
+    position:static;padding:10px calc(12px + env(safe-area-inset-right,0px)) 10px calc(12px + env(safe-area-inset-left,0px));
+    gap:8px;
+  }
+  .tipo-wrap{width:100%;flex:1 1 100%}
+  .bar select{min-width:0;width:100%;flex:1}
+  .bar .acoes{margin-left:0;width:100%;gap:6px}
+  .bar .acoes button.pri{flex:1 1 100%;padding:10px 14px;font-size:13.5px;order:2}
+  .bar .acoes button.sec,.bar .acoes button.sec-hi{flex:1 1 auto;padding:8px 10px;font-size:12.5px;order:3}
+  .bar .acoes button.ghost{padding:8px 9px;font-size:12.5px;order:4}
+  .bar .acoes .pasta{order:1}
+  .bar .acoes #bposo,.bar .acoes #banexar{order:1}
+  #ocr-status{flex:1 1 100%;white-space:normal;order:5}
+
+  .stage{flex-direction:column;align-items:stretch;gap:12px;padding:12px calc(8px + env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+  .checklist{width:100%;flex:0 0 auto;position:static;padding:10px 12px 12px}
+  .checklist .chk-recolher{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:var(--text);padding:4px 2px;font-size:13.5px;font-weight:600;text-align:left;border:0}
+  .checklist h2#chk-titulo{display:none}
+  .checklist .chk-seta{font-size:12px}
+  .checklist.recolhido > :not(.chk-recolher){display:none}
+  .checklist .acoes-check{flex-direction:row;flex-wrap:wrap}
+  .checklist .acoes-check button{flex:1 1 140px}
+  .conferencia{width:100%;flex:0 0 auto;position:static;max-height:none}
+  .dlg .dlg-acoes button{flex:1 1 120px}
+  #page,#pilha{zoom:var(--esc-folha,1);align-self:center}
+  #pilha{align-items:center}
+  #msg.toast{left:12px;right:12px;bottom:14px;max-width:none}
+  #painel-prevent{padding:8px 8px 32px}
+  .t147-tela{align-items:flex-start;padding-top:calc(32px + env(safe-area-inset-top,0px))}
+}
+
+/* ===== Impressão: 100% folha limpa A4 ===== */
+@media print{
+  @page{size:A4;margin:0}
+  html,body{margin:0;padding:0;background:#fff!important;color:#000}
+  .sidebar,.sidebar-backdrop,.mobile-bar,.bar,#msg,.checklist,.conferencia,#ocr-status,#tela-login,#tela-locais{display:none!important}
+  .app-shell,.main-col,.stage{display:block!important;border:0!important;padding:0!important;margin:0!important;background:#fff!important;overflow:visible!important}
+  body.imprimindo-varios .stage>.page,body.imprimindo-varios #pilha{display:none!important}
+  body.imprimindo-varios #impressao{display:block!important}
+  #impressao .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  body.pilha-ativa #pilha .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  body.pilha-ativa #pilha .page:last-child{break-after:auto;page-break-after:auto}
+  #impressao .page:last-child{break-after:auto;page-break-after:auto}
+  #pilha .page.destaque{animation:none}
+  .page{width:210mm;min-height:297mm;margin:0;box-shadow:none;background:#fff;overflow:hidden}
+  .page.exame{height:297mm;min-height:297mm}
+  #editor,#editor p{caret-color:transparent;outline:none}
+  #editor p,#data{font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:11pt;text-transform:uppercase;color:#000}
+  #editor .lpa,.editor-imp .lpa,#data .lpa,.data-imp .lpa{text-transform:none}
+  .hdr,.l1,.l2,.ln,.page{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.modo-conversao #editor p,body.modo-conversao #data{font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt}
+  body.modo-softclyn #editor p,body.modo-softclyn #data{font-family:'DejaVu Serif Condensed','DejaVu Serif',serif;font-size:11pt}
+  body.modo-prevent .ep-copia-barra{display:none!important}
+  body.modo-prevent #painel-prevent{padding:0!important}
+}
 </style>
 </head>
 <body>
@@ -266,62 +443,94 @@ body.modo-softclyn .page.exame #data,body.modo-softclyn .page.exame .data-imp,bo
     <div class="locais-rodape"><button type="button" id="locais-voltar" hidden>Voltar</button><button type="button" id="locais-sair">Sair</button></div>
   </div>
 </div>
-<header class="bar">
-  <h1 title="Nada sai do seu navegador">Documentos</h1>
-  <nav class="abas" id="abas" role="tablist" aria-label="Seções"></nav>
-  <div class="tipo-wrap" id="tipo-wrap">
-    <label for="tipo">Tipo</label>
-    <select id="tipo"></select>
-  </div>
-  <div class="acoes">
-    <span id="msg"></span>
-    <button type="button" class="sec oculto" id="bposo" title="Passa a posologia numérica (LOSARTANA 50MG 1-0-1) para a forma escrita (TOMAR 01 COMPRIMIDO...)">Posologia escrita</button>
-    <span id="ocr-status" class="oculto" role="status" aria-live="polite"></span>
-    <button type="button" class="sec oculto" id="banexar" title="Anexar PDF ou imagem de exame">Anexar exame</button>
-    <input type="file" id="arq-exame" accept=".pdf,application/pdf,image/*" multiple hidden>
-    <button type="button" class="sec" id="blimpar">Limpar</button>
-    <button type="button" class="sec" id="bcopy">Copiar</button>
-    <button type="button" class="sec oculto" id="bcopyhtml" title="HTML mínimo (só parágrafos e quebras, sem fonte nem estilo) mais o texto puro">Copiar Softclyn</button>
-    <button type="button" class="pri" id="bdocx">Baixar Word</button>
-    <span class="pasta" id="pasta-wrap"><span id="pasta-rotulo"></span><button type="button" class="sec" id="bpasta" title="Escolhe a pasta onde os arquivos .docx desta tela serão salvos">Escolher pasta</button><span id="pasta-nome"></span></span>
-    <button type="button" class="pri" id="bprint" title="Ctrl+P">Imprimir</button>
-    <span class="local-ativo" id="local-ativo"><span>Local:</span><span id="local-nome"></span><span class="prov" id="local-prov" hidden>(timbre provisório)</span><button type="button" id="btrocar-local" title="Volta à tela Locais de Atendimento">Trocar local</button></span>
-    <button type="button" class="sec" id="bsair" title="Encerra a sessão neste navegador">Sair</button>
-  </div>
-</header>
-<div class="stage">
-  <aside class="checklist oculto" id="checklist" aria-label="Checklist de exames">
-    <button type="button" class="chk-recolher" id="chk-recolher" aria-expanded="true" aria-controls="lista-check"><span id="chk-recolher-titulo">Checklist de exames</span><span class="chk-seta" id="chk-seta" aria-hidden="true">▲ recolher</span></button>
-    <h2 id="chk-titulo">Checklist de exames</h2>
-    <p class="dica" id="chk-dica">Marque os exames e imprima ou baixe todos de uma vez (um por página).</p>
-    <label class="todos"><input type="checkbox" id="chk-todos"> Todos</label>
-    <div id="lista-check"></div>
-    <div id="medicamentos" class="oculto">
-      <h2>Medicamentos</h2>
-      <p class="dica">Desmarque para tirar o medicamento da prescrição.</p>
-      <div id="lista-med"></div>
+<div class="app-shell">
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+    <div class="brand">
+      <span class="brand-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+      <h1 title="Nada sai do seu navegador">Documentos</h1>
     </div>
-    <div class="acoes-check">
-      <button type="button" class="pri" id="bimp-sel">Imprimir selecionados</button>
-      <button type="button" class="sec" id="bdl-sel">Baixar selecionados</button>
+    <div class="local-label">Local de atendimento</div>
+    <div class="local-ativo" id="local-ativo">
+      <button type="button" class="local-pill" id="local-pill" aria-haspopup="listbox" aria-expanded="false" aria-controls="local-menu" title="Trocar local de atendimento">
+        <span class="local-pill-left"><span class="local-dot" id="local-dot" aria-hidden="true"></span><span id="local-nome"></span></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="local-menu" id="local-menu" role="listbox" aria-label="Escolher local de atendimento" hidden></div>
+      <span class="prov" id="local-prov" hidden>(timbre provisório)</span>
+    </div>
+    <div class="nav-label">Seções</div>
+    <nav class="abas" id="abas" role="tablist" aria-label="Seções"></nav>
+    <div class="sidebar-footer">
+      <button type="button" class="sair-btn" id="bsair" title="Encerra a sessão neste navegador"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Sair</span></button>
     </div>
   </aside>
-  <aside class="conferencia oculto" id="conferencia" aria-label="Conferência do exame anexado">
-    <button type="button" class="conf-recolher" id="conf-recolher" aria-expanded="true" aria-controls="conf-lista"><span id="conf-titulo-txt">Conferência do exame</span><span class="conf-seta" id="conf-seta" aria-hidden="true">▲ recolher</span></button>
-    <p class="dica">Fica fora da folha: não imprime, não copia e não vai para o Word. O nome do arquivo e os dados do paciente não aparecem aqui.</p>
-    <div id="conf-lista"></div>
-  </aside>
-  <div class="page" id="page">
-    <div class="hdr" contenteditable="false"><div class="l1"></div><div class="l2"></div><div class="ln"></div></div>
-    <div id="editor" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texto do receituário"></div>
-    <p id="data" contenteditable="false"></p>
-  </div>
-  <div id="pilha" aria-label="Documentos selecionados"></div>
-  <div id="impressao" aria-hidden="true"></div>
-</div>
+  <div class="main-col">
+    <div class="mobile-bar" id="mobile-bar">
+      <button type="button" class="menu-btn" id="bmenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <span class="mobile-aba-nome" id="mobile-aba-nome">Exames</span>
+      <div class="mobile-local-wrap">
+        <button type="button" class="local-pill local-pill-mob" id="local-pill-mob" aria-haspopup="listbox" aria-expanded="false" aria-controls="local-menu-mob" title="Trocar local de atendimento">
+          <span class="local-pill-left"><span class="local-dot" aria-hidden="true"></span><span id="local-nome-mob"></span></span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="local-menu local-menu-mob" id="local-menu-mob" role="listbox" aria-label="Escolher local de atendimento" hidden></div>
+      </div>
+    </div>
+    <header class="bar">
+      <div class="tipo-wrap" id="tipo-wrap">
+        <label for="tipo">Tipo</label>
+        <select id="tipo"></select>
+      </div>
+      <div class="acoes">
+        <span class="pasta" id="pasta-wrap"><button type="button" class="pasta-chip" id="bpasta" title="Escolher onde salvar os arquivos .docx desta tela"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span id="pasta-nome">Download</span></button></span>
+        <button type="button" class="sec oculto" id="bposo" title="Passa a posologia numérica (LOSARTANA 50MG 1-0-1) para a forma escrita (TOMAR 01 COMPRIMIDO...)">Posologia escrita</button>
+        <span id="ocr-status" class="oculto" role="status" aria-live="polite"></span>
+        <button type="button" class="sec oculto" id="banexar" title="Anexar PDF ou imagem de exame">Anexar exame</button>
+        <input type="file" id="arq-exame" accept=".pdf,application/pdf,image/*" multiple hidden>
+        <button type="button" class="ghost" id="blimpar">Limpar</button>
+        <button type="button" class="sec" id="bcopy">Copiar</button>
+        <button type="button" class="sec" id="bdocx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Baixar Word</span></button>
+        <button type="button" class="pri" id="bprint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir</span></button>
+        <button type="button" class="pri oculto" id="bcopyhtml" title="HTML mínimo (só parágrafos e quebras, sem fonte nem estilo) mais o texto puro"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar Softclyn</span></button>
+      </div>
+    </header>
+    <div class="stage">
+      <aside class="checklist oculto" id="checklist" aria-label="Checklist de exames">
+        <button type="button" class="chk-recolher" id="chk-recolher" aria-expanded="true" aria-controls="lista-check"><span id="chk-recolher-titulo">Checklist de exames</span><span class="chk-seta" id="chk-seta" aria-hidden="true">▲ recolher</span></button>
+        <h2 id="chk-titulo">Checklist de exames</h2>
+        <p class="dica" id="chk-dica">Marque os exames e imprima ou baixe todos de uma vez (um por página).</p>
+        <label class="todos"><input type="checkbox" id="chk-todos"> Todos</label>
+        <div id="lista-check"></div>
+        <div id="medicamentos" class="oculto">
+          <h2>Medicamentos</h2>
+          <p class="dica">Desmarque para tirar o medicamento da prescrição.</p>
+          <div id="lista-med"></div>
+        </div>
+        <div class="acoes-check">
+          <button type="button" class="pri" id="bimp-sel">Imprimir selecionados</button>
+          <button type="button" class="sec" id="bdl-sel">Baixar selecionados</button>
+        </div>
+      </aside>
+      <aside class="conferencia oculto" id="conferencia" aria-label="Conferência do exame anexado">
+        <button type="button" class="conf-recolher" id="conf-recolher" aria-expanded="true" aria-controls="conf-lista"><span id="conf-titulo-txt">Conferência do exame</span><span class="conf-seta" id="conf-seta" aria-hidden="true">▲ recolher</span></button>
+        <p class="dica">Fica fora da folha: não imprime, não copia e não vai para o Word. O nome do arquivo e os dados do paciente não aparecem aqui.</p>
+        <div id="conf-lista"></div>
+      </aside>
+      <div class="page" id="page">
+        <div class="hdr" contenteditable="false"><div class="l1"></div><div class="l2"></div><div class="ln"></div></div>
+        <div id="editor" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texto do receituário"></div>
+        <p id="data" contenteditable="false"></p>
+      </div>
+      <div id="pilha" aria-label="Documentos selecionados"></div>
+      <div id="impressao" aria-hidden="true"></div>
+    </div>
 <div id="painel-prevent" role="tabpanel" aria-labelledby="aba-prevent">
 @@PREVENT_HTML@@
 </div>
+  </div>
+</div>
+<div id="msg" class="toast" role="status" aria-live="polite"></div>
 <div class="dlg-fundo" id="dlg-existe" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
     <h2 id="dlg-titulo">Arquivo já existe</h2>
@@ -378,15 +587,32 @@ var LOGIN_CFG=@@LOGIN@@;
   var abaAtual='exames', tipoAtual=null, folhas={}, nomeSessao='', memoriaPosologia={};
   var tipoPorAba={}; R.ABAS.forEach(function(a){tipoPorAba[a.id]=a.tipos[0];});
 
+  // t186: ícones discretos nas abas da barra lateral (Opção A)
+  var ICONES_ABA={
+    conversao:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+    exames:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    atendimentos:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>',
+    receituarios:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="12" y1="12" x2="12" y2="18"/></svg>',
+    prescricoes:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>',
+    encaminhamentos:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
+  };
   R.ABAS.forEach(function(a){
-    var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.aba=a.id;b.id='aba-'+a.id;b.textContent=a.nome;
-    b.addEventListener('click',function(){irParaAba(a.id);});
+    var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.aba=a.id;b.id='aba-'+a.id;
+    b.innerHTML=(ICONES_ABA[a.id]||'')+'<span>'+a.nome+'</span>';
+    b.addEventListener('click',function(){irParaAba(a.id); if(window.DocumentosMenu) window.DocumentosMenu.fechar();});
     // t174: Conversão só aparece em Imesp e Mais Saúde
     if(a.id==='conversao') b.hidden=true;
     $('abas').appendChild(b);
   });
+  function atualizarTituloMobile(){
+    var el=$('mobile-aba-nome'); if(!el) return;
+    if(document.body.classList.contains('modo-prevent')){ el.textContent='Escore Prevent'; return; }
+    var a=R.ABAS.filter(function(x){return x.id===abaAtual;})[0];
+    el.textContent=a?a.nome:'Documentos';
+  }
   function marcarAba(){
     [].forEach.call($('abas').querySelectorAll('button'),function(b){b.setAttribute('aria-selected', b.dataset.aba===abaAtual?'true':'false');});
+    atualizarTituloMobile();
   }
   function preencherSelect(){
     var sel=$('tipo'), tipos=R.tiposDaAba(abaAtual);
@@ -1195,10 +1421,12 @@ var LOGIN_CFG=@@LOGIN@@;
   }
   function mostrarPasta(){
     var k=chavePasta(), h=pastaDaTela();
-    $('pasta-rotulo').textContent='Pasta '+TELAS_PASTA[k]+':';
-    $('pasta-nome').textContent = h ? h.name : 'nenhuma (o arquivo será baixado)';
-    $('bpasta').textContent = h ? 'Trocar pasta' : 'Escolher pasta';
-    $('bpasta').title='Escolhe a pasta onde os arquivos .docx '+TELAS_PASTA[k]+' serão salvos';
+    var nome = h ? h.name : 'Download';
+    $('pasta-nome').textContent = nome;
+    var desc = 'Destino '+TELAS_PASTA[k]+': '+nome+' — clique para escolher onde salvar os arquivos .docx';
+    $('bpasta').title = desc;
+    $('bpasta').setAttribute('aria-label', desc);
+    $('bpasta').dataset.telaPasta = k;
   }
   function suportaPasta(){ return typeof window.showDirectoryPicker==='function'; }
   async function escolherPasta(){
@@ -1426,6 +1654,30 @@ var LOGIN_CFG=@@LOGIN@@;
   }
   // t178: em Imesp e Mais Saúde o Word sai como no Padrão Softclyn, sem logo nem imagem de endereço
   function assetsLocal(){ return modoSoftclyn() ? {} : assetsTimbre(); }
+  // t186: paleta discreta por local (Congonhal Azul, Mais Saúde Amarelo/Bege, Imesp Verde, Íntegra Cinza, PA Terracota)
+  var CORES_LOCAIS={
+    'imesp':{accent:'#1B6B53',bar:'#1B6B53',soft:'#EAF5F0',border:'#BFE0D3',text:'#134E3C'},
+    'mais-saude':{accent:'#8C6B1F',bar:'#C9A449',soft:'#FBF6E8',border:'#E8D8AE',text:'#6E5214'},
+    'congonhal':{accent:'#1D5B9B',bar:'#1D5B9B',soft:'#EAF2FB',border:'#BDD6F2',text:'#14406E'},
+    'integra':{accent:'#4A5568',bar:'#64748B',soft:'#F1F3F5',border:'#CBD2D9',text:'#334155'},
+    'pronto-atendimento':{accent:'#9B3B3B',bar:'#B84A4A',soft:'#FBEFEF',border:'#EBC8C8',text:'#7A2B2B'}
+  };
+  window.CORES_LOCAIS=CORES_LOCAIS;
+  function atualizarHierarquiaBotoes(){
+    var sc=modoSoftclyn();
+    var bPrint=$('bprint'), bDocx=$('bdocx'), bCopy=$('bcopy'), bCopyHtml=$('bcopyhtml');
+    if(sc){
+      if(bCopyHtml){ bCopyHtml.classList.add('pri'); bCopyHtml.classList.remove('sec','sec-hi'); }
+      if(bPrint){ bPrint.classList.add('sec'); bPrint.classList.remove('pri','sec-hi'); }
+      if(bDocx){ bDocx.classList.add('sec'); bDocx.classList.remove('pri','sec-hi'); }
+      if(bCopy){ bCopy.classList.add('sec'); bCopy.classList.remove('pri','sec-hi'); }
+    }else{
+      if(bPrint){ bPrint.classList.add('pri'); bPrint.classList.remove('sec','sec-hi'); }
+      if(bDocx){ bDocx.classList.add('sec-hi'); bDocx.classList.remove('pri','sec'); }
+      if(bCopy){ bCopy.classList.add('sec'); bCopy.classList.remove('pri','sec-hi'); }
+      if(bCopyHtml){ bCopyHtml.classList.remove('pri'); }
+    }
+  }
   function aplicarTimbreTela(){
     var a=assetsTimbre(), raiz=document.documentElement.style;
     if(a===ASSETS){ raiz.removeProperty('--timbre-logo'); raiz.removeProperty('--timbre-end'); }
@@ -1433,9 +1685,19 @@ var LOGIN_CFG=@@LOGIN@@;
       if(a.logo) raiz.setProperty('--timbre-logo','url(data:'+(a.logoTipo||'image/png')+';base64,'+a.logo+')');
       if(a.endereco) raiz.setProperty('--timbre-end','url(data:'+(a.enderecoTipo||'image/jpeg')+';base64,'+a.endereco+')');
     }
-    var l=R.local(R.getLocal());
+    var id=R.getLocal(), l=R.local(id), c=CORES_LOCAIS[id]||CORES_LOCAIS.congonhal;
+    document.documentElement.dataset.local=id;
+    raiz.setProperty('--accent',c.accent);
+    raiz.setProperty('--bar',c.bar);
+    raiz.setProperty('--soft',c.soft);
+    raiz.setProperty('--border',c.border);
+    raiz.setProperty('--text',c.text);
+    var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',c.accent);
     $('local-nome').textContent=l?l.nome:'';
+    var nm=$('local-nome-mob'); if(nm) nm.textContent=l?l.nome:'';
     $('local-prov').hidden=!(l&&l.timbre===null&&l.id!=='congonhal')||modoSoftclyn(); // t178: Imesp e Mais Saúde não usam timbre
+    atualizarHierarquiaBotoes();
+    if(window.DocumentosMenu && window.DocumentosMenu.atualizarLocais) window.DocumentosMenu.atualizarLocais(id);
   }
   function redesenharPilha(){
     if(!pilhaIds.length) return;
@@ -1761,14 +2023,17 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
   var abas=document.getElementById('abas'), painel=document.getElementById('painel-prevent');
   if(!abas||!painel||!window.EscorePreventUI) return;
   var b=document.createElement('button');
-  b.type='button'; b.setAttribute('role','tab'); b.dataset.aba='prevent'; b.id='aba-prevent'; b.textContent='Escore Prevent';
+  b.type='button'; b.setAttribute('role','tab'); b.dataset.aba='prevent'; b.id='aba-prevent';
+  b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Escore Prevent</span>';
   b.setAttribute('aria-selected','false');
   abas.appendChild(b);
   function ativo(){ return document.body.classList.contains('modo-prevent'); }
   function entrar(){
-    if(ativo()) return;
+    if(ativo()){ if(window.DocumentosMenu) window.DocumentosMenu.fechar(); return; }
     [].forEach.call(abas.querySelectorAll('button'),function(x){ x.setAttribute('aria-selected', x===b?'true':'false'); });
     document.body.classList.add('modo-prevent');
+    var mob=document.getElementById('mobile-aba-nome'); if(mob) mob.textContent='Escore Prevent';
+    if(window.DocumentosMenu) window.DocumentosMenu.fechar();
     var m=document.getElementById('msg'); if(m) m.textContent='';
     window.scrollTo(0,0);
   }
@@ -1882,12 +2147,14 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
   function montarLocais(){
     var box=$('locais-lista'); box.innerHTML='';
     var ult=ultimoLocal(), atual=ss(function(s){ return s.getItem(K_LOCAL_SESSAO); });
+    var cores=window.CORES_LOCAIS||{};
     Receituario.LOCAIS.forEach(function(l){
       var b=document.createElement('button'); b.type='button'; b.dataset.local=l.id;
+      b.style.setProperty('--loc-cor',(cores[l.id]&&cores[l.id].bar)||'#1D5B9B');
       b.appendChild(document.createTextNode(l.nome));
       var notas=[];
       if(l.cidade===Receituario.CIDADE_A_DEFINIR) notas.push('cidade e timbre a definir (provisório: timbre atual)');
-      else if(l.timbre===null && l.id!=='congonhal') notas.push('timbre provisório: o atual');
+      else if(l.timbre===null && l.id!=='congonhal' && l.id!=='imesp' && l.id!=='mais-saude') notas.push('timbre provisório: o atual');
       if(ult===l.id) notas.push('último usado');
       if(notas.length){ var sm=document.createElement('small'); sm.textContent=notas.join(' · '); b.appendChild(sm); }
       b.addEventListener('click', function(){ escolher(l.id); });
@@ -1903,10 +2170,64 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
     atualizarLocalPersistente(id);
     mostrar('app');
   }
+  // t186: seletor rápido de local em 1 clique (desktop na lateral + mobile na barra superior) e gaveta mobile
+  (function(){
+    var cores=window.CORES_LOCAIS||{};
+    function fecharMenus(){
+      ['local-menu','local-menu-mob'].forEach(function(id){ var m=$(id); if(m) m.hidden=true; });
+      ['local-pill','local-pill-mob'].forEach(function(id){ var p=$(id); if(p) p.setAttribute('aria-expanded','false'); });
+    }
+    function fecharGaveta(){
+      document.body.classList.remove('menu-aberto');
+      var bm=$('bmenu'); if(bm) bm.setAttribute('aria-expanded','false');
+    }
+    function montarMenuLocal(menuId){
+      var menu=$(menuId); if(!menu) return;
+      menu.innerHTML='';
+      var ativoId=Receituario.getLocal();
+      Receituario.LOCAIS.forEach(function(l){
+        var b=document.createElement('button'); b.type='button'; b.className='local-opt';
+        b.setAttribute('role','option'); b.dataset.localOpt=l.id;
+        var ativo=l.id===ativoId;
+        b.setAttribute('aria-selected', ativo?'true':'false');
+        var cor=(cores[l.id]&&cores[l.id].bar)||'#1D5B9B';
+        b.innerHTML='<span class="opt-dot" style="background:'+cor+'" aria-hidden="true"></span><span>'+l.nome+'</span>'+(ativo?'<span class="opt-chk" aria-hidden="true">✓</span>':'');
+        b.addEventListener('click',function(){
+          fecharMenus(); fecharGaveta();
+          escolher(l.id);
+        });
+        menu.appendChild(b);
+      });
+    }
+    function toggleMenu(pillId, menuId){
+      var p=$(pillId), m=$(menuId); if(!p||!m) return;
+      var abrir=m.hidden;
+      fecharMenus();
+      if(abrir){ montarMenuLocal(menuId); m.hidden=false; p.setAttribute('aria-expanded','true'); }
+    }
+    if($('local-pill')) $('local-pill').addEventListener('click',function(e){ e.stopPropagation(); toggleMenu('local-pill','local-menu'); });
+    if($('local-pill-mob')) $('local-pill-mob').addEventListener('click',function(e){ e.stopPropagation(); toggleMenu('local-pill-mob','local-menu-mob'); });
+    document.addEventListener('click',function(e){
+      if(!e.target.closest || (!e.target.closest('#local-ativo') && !e.target.closest('.mobile-local-wrap'))) fecharMenus();
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){ fecharMenus(); fecharGaveta(); }
+    });
+    if($('bmenu')) $('bmenu').addEventListener('click',function(){
+      var ab=document.body.classList.toggle('menu-aberto');
+      this.setAttribute('aria-expanded', ab?'true':'false');
+    });
+    if($('sidebar-backdrop')) $('sidebar-backdrop').addEventListener('click',fecharGaveta);
+    window.DocumentosMenu={
+      fechar:fecharGaveta,
+      fecharMenus:fecharMenus,
+      atualizarLocais:function(){ montarMenuLocal('local-menu'); montarMenuLocal('local-menu-mob'); }
+    };
+    montarMenuLocal('local-menu'); montarMenuLocal('local-menu-mob');
+  })();
   $('locais-voltar').addEventListener('click', function(){ mostrar('app'); });
   $('locais-sair').addEventListener('click', sair);
   $('bsair').addEventListener('click', sair);
-  $('btrocar-local').addEventListener('click', function(){ mostrar('locais'); });
   if(L.provisoria) $('login-provisoria').hidden=false;
 
   // estado inicial

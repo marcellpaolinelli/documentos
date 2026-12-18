@@ -101,10 +101,10 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   // timbre de teste (só no teste) para o Pronto Atendimento (t178: Imesp e Mais Saúde seguem o Padrão Softclyn, sem timbre), para provar que o timbre troca na tela, no Word e na impressão
   const pngTeste=execSync(`python3 -c "import zlib,struct,base64\ndef png(w,h,rgb):\n  raw=b''.join(b'\\x00'+bytes(rgb)*w for _ in range(h))\n  ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)\n  return base64.b64encode(b'\\x89PNG\\r\\n\\x1a\\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b'')).decode()\nprint(png(200,60,(200,30,30)))"`).toString().trim();
   await E(`(function(){ ASSETS.locais=ASSETS.locais||{}; ASSETS.locais['teste-pa']={header:ASSETS.header, logo:${JSON.stringify(pngTeste)}, logoTipo:'image/png', endereco:${JSON.stringify(pngTeste)}, enderecoTipo:'image/png'}; Receituario.local('pronto-atendimento').timbre='teste-pa'; })()`);
-  // Trocar local pela barra
-  await E(`document.getElementById('btrocar-local').click()`);await sleep(300);
-  ok(await tela()==='locais' && !(await E(`document.getElementById('locais-voltar').hidden`)),'Trocar local abre a tela de locais (com Voltar)');
-  await E(`document.querySelector('#locais-lista button[data-local=pronto-atendimento]').click()`);await sleep(300);
+  // Trocar local pela barra em 1 clique
+  await E(`document.getElementById('local-pill').click()`);await sleep(150);
+  ok(!(await E(`document.getElementById('local-menu').hidden`)),'seletor de local abre menu rápido em 1 clique');
+  await E(`document.querySelector('#local-menu button[data-local-opt=pronto-atendimento]').click()`);await sleep(300);
   ok(await tela()==='app' && (await E(`document.getElementById('local-nome').textContent`))==='Pronto Atendimento','local ativo: Pronto Atendimento');
   const folha=await E(`(document.body.classList.contains('pilha-ativa')?document.querySelector('#pilha .editor-pilha'):document.getElementById('editor')).innerText`);
   ok(/\[CIDADE A DEFINIR\], \d/.test(folha) && !/CONGONHAL,/.test(folha),'Pronto Atendimento: cidade vira o placeholder [CIDADE A DEFINIR] na tela');
@@ -120,8 +120,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   ok(/data:image\/png/.test(bg),'Pronto Atendimento: timbre trocado na tela');
   await shot('t147-documento-pronto-atendimento-timbre-de-teste-desktop.png');
   // local sem timbre próprio: timbre atual provisório + placeholder de cidade
-  await E(`document.getElementById('btrocar-local').click()`);await sleep(200);
-  await E(`document.querySelector('#locais-lista button[data-local=integra]').click()`);await sleep(300);
+  await E(`document.getElementById('local-pill').click()`);await sleep(150);await E(`document.querySelector('#local-menu button[data-local-opt=integra]').click()`);await sleep(300);
   d=await docxLocal('integra');
   ok(d.img1===logoCong && d.img2===endCong,'Íntegra: timbre atual (provisório) no Word');
   ok(/\[CIDADE A DEFINIR\]/.test(d.doc),'Íntegra: placeholder de cidade no Word');
@@ -131,24 +130,23 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await E(`document.querySelector('#lista-check input[value=vitd-b12-mg]').click()`);await sleep(100);
   await E(`document.querySelector('#lista-check input[value=noripurum]').click()`);await sleep(200);
   // t178: Mais Saúde e Imesp agora seguem o Padrão Softclyn (sem cidade); a troca de cidade na pilha é testada com o Pronto Atendimento
-  await E(`document.getElementById('btrocar-local').click()`);await sleep(200);
-  await E(`document.querySelector('#locais-lista button[data-local=pronto-atendimento]').click()`);await sleep(300);
+  await E(`document.getElementById('local-pill').click()`);await sleep(150);
+  await E(`document.querySelector('#local-menu button[data-local-opt=pronto-atendimento]').click()`);await sleep(300);
   let pil=await E(`[...document.querySelectorAll('#pilha .editor-pilha')].map(e=>/\\[CIDADE A DEFINIR\\], /.test(e.innerText)?'def':(/CONGONHAL, /.test(e.innerText)?'cong':'?')).join()`);
   ok(pil==='def,def','pilha com 2 prescrições: cidade trocada nas duas páginas ('+pil+')');
   // medicamentos: desligar/religar continua achando o fim dos blocos com a cidade nova
   await E(`document.querySelector('#lista-med input[data-med=mecobalamina]') && document.querySelector('#lista-med input[data-med=mecobalamina]').click()`);await sleep(200);
-  await E(`document.getElementById('btrocar-local').click()`);await sleep(200);
-  await E(`document.querySelector('#locais-lista button[data-local=congonhal]').click()`);await sleep(300);
+  await E(`document.getElementById('local-pill').click()`);await sleep(150);await E(`document.querySelector('#local-menu button[data-local-opt=congonhal]').click()`);await sleep(300);
   pil=await E(`[...document.querySelectorAll('#pilha .editor-pilha')].map(e=>/\\[CIDADE A DEFINIR\\], /.test(e.innerText)?'def':(/CONGONHAL, /.test(e.innerText)?'cong':'?')).join()`);
   ok(pil==='cong,cong','voltar para Congonhal: CONGONHAL nas duas páginas ('+pil+')');
   // risco cirúrgico
   await E(`ReceituarioUI.limpar()`);await E(`ReceituarioUI.setAba('atendimentos')`);await E(`ReceituarioUI.setTipo('risco-cirurgico-m')`);await sleep(250);
-  await E(`document.getElementById('btrocar-local').click()`);await sleep(200);
-  await E(`document.querySelector('#locais-lista button[data-local="pronto-atendimento"]').click()`);await sleep(300);
+  await E(`document.getElementById('local-pill').click()`);await sleep(150);
+  await E(`document.querySelector('#local-menu button[data-local-opt="pronto-atendimento"]').click()`);await sleep(300);
   const rr=await E(`ReceituarioUI.ler().join('|')`);
   ok(/\[CIDADE A DEFINIR\], /.test(rr) && !/CONGONHAL,/.test(rr),'risco cirúrgico: cidade do local');
   // t153: pastas por local e por tela (detalhes em t153.test.js)
-  ok((await E(`document.getElementById('pasta-rotulo').textContent`))==='Pasta do risco cirúrgico:','rótulo da pasta é o da tela atual (risco cirúrgico)');
+  ok((await E(`document.getElementById('bpasta').dataset.telaPasta`))==='risco','pasta é a da tela atual (risco cirúrgico)');
 
   console.log('# 5. offline (service worker)');
   console.log('  sw:',await E(`(async()=>{try{await navigator.serviceWorker.register('./sw.js',{scope:'./'})}catch(e){return 'erro registro '+e};const r=await navigator.serviceWorker.getRegistration();return r?('ativo='+!!r.active+' ctrl='+!!navigator.serviceWorker.controller):'sem registro'})()`), await E(`caches.keys()`)); await sleep(1500);console.log('  indo offline');
@@ -183,7 +181,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   const rl=JSON.parse(await E(`JSON.stringify((function(){var r=document.querySelector('#locais-lista button[data-local=mais-saude]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})())`));
   await ev('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rl.x,y:rl.y}]});await ev('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(400);
   ok(await tela()==='app' && (await E(`document.getElementById('local-nome').textContent`))==='Mais Saúde','celular: toque escolhe Mais Saúde');
-  ok(await visivel('#bsair') && await visivel('#btrocar-local'),'celular: botões Sair e Trocar local visíveis');
+  ok(await visivel('#bmenu') && await visivel('#local-pill-mob'),'celular: menu lateral e seletor rápido de local visíveis');
   await semRol('documento');
   await shot('t147-documento-mais-saude-mobile.png',true);
   await E(`document.getElementById('bsair').click()`);await sleep(300);
