@@ -283,7 +283,24 @@
     else if (calc.parentNode !== lugar.parentNode || calc.previousSibling !== lugar) lugar.parentNode.insertBefore(calc, lugar.nextSibling);
   }
 
+  /* t188: redesenhar o algoritmo move a calculadora embutida (etapa 7) para fora e de volta,
+     e mover um nó com o campo focado tira o foco dele. Guarda o campo focado e o cursor e devolve depois. */
+  function guardarFoco() {
+    var el = document.activeElement;
+    if (!el || !raiz.contains(el) || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return null;
+    var f = { el: el, ini: null, fim: null, dir: undefined };
+    try { if (typeof el.selectionStart === 'number') { f.ini = el.selectionStart; f.fim = el.selectionEnd; f.dir = el.selectionDirection; } } catch (e) {}
+    return f;
+  }
+  function devolverFoco(f) {
+    if (!f || !f.el.isConnected || document.activeElement === f.el) return;
+    if (f.el.closest('[hidden]')) return;
+    try { f.el.focus({ preventScroll: true }); } catch (e) { f.el.focus(); }
+    if (f.ini !== null) { try { f.el.setSelectionRange(f.ini, f.fim, f.dir); } catch (e) {} }
+  }
+
   function renderAlgo() {
+    var focoAntes = guardarFoco();
     var corpo = $('ep-algo-corpo');
     // devolve a calculadora ao lugar antes de redesenhar (para não perdê-la junto com o conteúdo)
     var calc = $('ep-calc'), lugar = $('ep-calc-lugar');
@@ -299,6 +316,7 @@
     $('ep-proximo').disabled = !podeAvancar();
     $('ep-retornar').disabled = etapaAnterior(A.etapa) == null;
     atualizarCopia();
+    devolverFoco(focoAntes);
   }
 
   function normalizarEscore7() {
@@ -382,6 +400,23 @@
     var campo = $('ep-tfg');
     if (campo.value !== String(vr)) { campo.value = String(vr); mudouDado(); }
   }
+  /* t189: a Idade da calculadora PREVENT (ao lado de Sexo) preenche automaticamente a Idade da calculadora de TFG.
+     Sentido PREVENT -> TFG; o sentido antigo TFG -> PREVENT continua igual quando a idade é digitada na própria TFG.
+     Mexe só em valores: não muda o foco. */
+  function sincronizarIdadeTFG() {
+    var v = $('ep-idade').value;
+    if ($('ep-tfg-idade').value !== v) $('ep-tfg-idade').value = v;
+    recalcularTFG();
+  }
+  function recalcularTFG() {
+    var sx = $('ep-tfg-sexo').value, idade = numTxt($('ep-tfg-idade').value), cr = numTxt($('ep-cr').value), res = $('ep-tfg-res');
+    if (!sx || !(idade > 0) || !(cr > 0) || idade > 120 || cr > 20) { res.hidden = true; return; }
+    var v = L.ckdEpi2021(cr, idade, sx === 'F'), vr = Math.round(v * 10) / 10, c = L.categoriaTFG(vr);
+    res.hidden = false;
+    res.innerHTML = '<span>TFG Estimada</span> <b>' + vr.toFixed(1) + ' mL/min/1.73m²</b> <span class="ep-cat-selo">' + esc(c[0]) + '</span> <span class="ep-subtitulo">' + esc(c[1]) + '</span>';
+    var campo = $('ep-tfg');
+    if (campo.value !== String(vr)) { campo.value = String(vr); mudouDado(); }
+  }
   ['ep-tfg-sexo', 'ep-tfg-idade', 'ep-cr'].forEach(function (id) { $(id).addEventListener('input', atualizarTFG); $(id).addEventListener('change', atualizarTFG); });
   $('ep-tfg-limpar').addEventListener('click', function () { $('ep-tfg-sexo').value = ''; $('ep-tfg-idade').value = ''; $('ep-cr').value = ''; $('ep-tfg-res').hidden = true; if ($('ep-tfg').value !== '') { $('ep-tfg').value = ''; mudouDado(); } });
 
@@ -409,7 +444,10 @@
     raiz.querySelectorAll('.ep-campo.ep-erro').forEach(function (c) { c.classList.remove('ep-erro'); });
     if (A.etapa === 7 || tinhaResumo) renderAlgo(); else atualizarCopia();
   }
-  $('ep-form').addEventListener('input', function (ev) { if (ev.target.matches('[data-num]')) mudouDado(); });
+  $('ep-form').addEventListener('input', function (ev) {
+    if (ev.target.id === 'ep-idade') sincronizarIdadeTFG(); // t189: Idade da PREVENT -> Idade da calculadora de TFG
+    if (ev.target.matches('[data-num]')) mudouDado();
+  });
   $('ep-form').addEventListener('change', function (ev) { if (ev.target.matches('[data-sel]')) mudouDado(); });
 
   function mostrarErros(val) {
@@ -446,7 +484,7 @@
     abas(false);
     renderAlgo();
   }
-  $('ep-limpar').addEventListener('click', limparCalc);
+  $('ep-limpar').addEventListener('click', function () { limparCalc(); sincronizarIdadeTFG(); });
 
   // Enter em campo numérico calcula
   $('ep-form').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); calcular(); } });
