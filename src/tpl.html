@@ -207,6 +207,10 @@ html,body{margin:0;min-height:100%;background:#EEF1F4;font-family:'IBM Plex Sans
 .checklist label:hover{background:#F8FAFC}
 .checklist input{width:15px;height:15px;accent-color:var(--accent);flex-shrink:0}
 .checklist .todos{border-bottom:1px solid #F1F5F9;margin-bottom:4px;padding-bottom:7px;font-weight:600}
+/* t203: painel de causas padrão dos encaminhamentos (mesmo visual do checklist) */
+.causas-enc label{align-items:flex-start}
+.causas-enc label input{margin-top:2px}
+.causas-enc label span{line-height:1.35}
 #medicamentos{margin-top:14px;border-top:1px solid #F1F5F9;padding-top:10px}
 #medicamentos.oculto{display:none}
 .checklist .acoes-check{display:flex;flex-direction:column;gap:6px;margin-top:12px}
@@ -381,6 +385,7 @@ body.modo-softclyn .page.exame #data,body.modo-softclyn .page.exame .data-imp,bo
   .checklist{width:100%;flex:0 0 auto;position:static;padding:10px 12px 12px}
   .checklist .chk-recolher{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:var(--text);padding:4px 2px;font-size:13.5px;font-weight:600;text-align:left;border:0}
   .checklist h2#chk-titulo{display:none}
+  .causas-enc h2#causas-titulo{display:none} /* t203: no celular o título fica só no botão recolher */
   .checklist .chk-seta{font-size:12px}
   .checklist.recolhido > :not(.chk-recolher){display:none}
   .checklist .acoes-check{flex-direction:row;flex-wrap:wrap}
@@ -511,6 +516,12 @@ body.modo-softclyn .page.exame #data,body.modo-softclyn .page.exame .data-imp,bo
           <button type="button" class="pri" id="bimp-sel">Imprimir selecionados</button>
           <button type="button" class="sec" id="bdl-sel">Baixar selecionados</button>
         </div>
+      </aside>
+      <aside class="checklist causas-enc oculto" id="causas-enc" aria-label="Causas padrão">
+        <button type="button" class="chk-recolher" id="causas-recolher" aria-expanded="true" aria-controls="lista-causas"><span id="causas-recolher-titulo">Causas padrão</span><span class="chk-seta" id="causas-seta" aria-hidden="true">▲ recolher</span></button>
+        <h2 id="causas-titulo">Causas padrão</h2>
+        <p class="dica" id="causas-dica">Marque uma ou mais causas: o texto do encaminhamento é montado na folha, que continua editável.</p>
+        <div id="lista-causas"></div>
       </aside>
       <aside class="conferencia oculto" id="conferencia" aria-label="Conferência do exame anexado">
         <button type="button" class="conf-recolher" id="conf-recolher" aria-expanded="true" aria-controls="conf-lista"><span id="conf-titulo-txt">Conferência do exame</span><span class="conf-seta" id="conf-seta" aria-hidden="true">▲ recolher</span></button>
@@ -653,6 +664,8 @@ var LOGIN_CFG=@@LOGIN@@;
     $('data').textContent=R.temData(id)?R.dataHoje():'';
     $('bposo').classList.toggle('oculto', id!=='receita');
     mostrarChecklist();
+    if(resetar) delete causasMarcadas[id]; // t203
+    if(typeof mostrarCausasEnc==='function') mostrarCausasEnc(); // t203
     if(typeof mostrarPasta==='function') mostrarPasta(); // t141: rótulo da pasta desta tela
     document.body.classList.toggle('modo-conversao', abaAtual==='conversao'); // t174
     document.body.classList.toggle('modo-softclyn', modoSoftclyn()); // t178
@@ -955,6 +968,7 @@ var LOGIN_CFG=@@LOGIN@@;
     memoriaPosologia={};
     selecionados={}; ordemMarcacao={};
     medsOff={}; medsGuardados={}; pilhaTocada={};
+    causasMarcadas={}; // t203
     montarChecklist();
     desfazerPilha();
     if(typeof limparConferencia==='function') limparConferencia(); // t174
@@ -1204,6 +1218,46 @@ var LOGIN_CFG=@@LOGIN@@;
     montarChecklist();
     aoMudarChecklist();
   });
+  /* ---------- t203: encaminhamentos padrão — painel de causas da especialidade ---------- */
+  var causasMarcadas = {}; // id da especialidade -> { causa: true }
+  function ehEncaminhamento(id){ var t=id&&R.tipo(id); return !!(t && t.causas && abaAtual==='encaminhamentos'); }
+  function causasDoTipo(id){ var m=causasMarcadas[id]||{}; return (R.tipo(id).causas||[]).filter(function(c){ return m[c]; }); }
+  function montarCausasEnc(){
+    var id=$('tipo').value, box=$('lista-causas'); box.innerHTML='';
+    if(!ehEncaminhamento(id)) return;
+    var m=causasMarcadas[id]||(causasMarcadas[id]={});
+    (R.tipo(id).causas||[]).forEach(function(c,i){
+      var lb=document.createElement('label');
+      var cb=document.createElement('input'); cb.type='checkbox'; cb.value=c; cb.checked=!!m[c]; cb.dataset.causa=String(i);
+      cb.addEventListener('change',function(){ m[c]=cb.checked; aplicarCausasEnc(id); });
+      var sp=document.createElement('span'); sp.className='nome-item'; sp.textContent=c;
+      lb.appendChild(cb); lb.appendChild(sp); box.appendChild(lb);
+    });
+  }
+  function mostrarCausasEnc(){ $('causas-enc').classList.toggle('oculto', !ehEncaminhamento($('tipo').value)); montarCausasEnc(); }
+  // Reescreve só a frase "Encaminho paciente para avaliação com ..." da folha (ou a insere depois do título),
+  // mantendo NOME:, título e qualquer complemento digitado pelo médico.
+  function aplicarCausasEnc(id){
+    var t=R.tipo(id), frase=RD.textoEncaminhamento(t.nome, causasDoTipo(id));
+    var ps=[].slice.call(ed.querySelectorAll('p')), alvo=null, titulo=null;
+    ps.forEach(function(p){
+      var x=(p.textContent||'').replace(/\u00a0/g,' ').trim();
+      if(!alvo && /^encaminho paciente para avalia[cç][aã]o com /i.test(x)) alvo=p;
+      if(!titulo && /^encaminhamento$/i.test(x)) titulo=p;
+    });
+    if(alvo){ alvo.textContent=frase; }
+    else {
+      var novo=criarParagrafo(frase);
+      if(titulo){
+        var dep=titulo.nextSibling;
+        if(dep && dep.tagName==='P' && (dep.textContent||'').replace(/\u00a0/g,' ').trim()===''){ dep.parentNode.insertBefore(novo, dep.nextSibling); }
+        else titulo.parentNode.insertBefore(novo, dep);
+      } else ed.appendChild(novo);
+    }
+    aplicarLPa(); aplicarEspacos();
+    salvarFolha();
+  }
+
   function mostrarChecklist(){ $('checklist').classList.toggle('oculto', !abaChecklist()); montarChecklist(); mostrarMedicamentos(); }
   function folhaDoExame(id){
     salvarFolha();
@@ -1719,6 +1773,7 @@ var LOGIN_CFG=@@LOGIN@@;
       // para nada de um formato (NOME:, SOLICITO:, data, cidade, assinatura) passar para o outro
       nomeSessao=''; folhas={}; memoriaPosologia={};
       selecionados={}; ordemMarcacao={}; medsOff={}; medsGuardados={}; pilhaTocada={};
+      causasMarcadas={}; // t203
       montarChecklist(); desfazerPilha();
       if(typeof limparConferencia==='function') limparConferencia();
       aplicarTimbreTela();
@@ -2006,6 +2061,12 @@ var LOGIN_CFG=@@LOGIN@@;
   window.addEventListener('resize',ajustarEscalaFolha);
   window.addEventListener('orientationchange',function(){ setTimeout(ajustarEscalaFolha,200); });
   if(mqCelular.addEventListener) mqCelular.addEventListener('change',ajustarEscalaFolha);
+  document.getElementById('causas-recolher').addEventListener('click',function(){ // t203
+    var r=document.getElementById('causas-enc').classList.toggle('recolhido');
+    this.setAttribute('aria-expanded', r?'false':'true');
+    document.getElementById('causas-seta').textContent=r?'▼ abrir':'▲ recolher';
+    ajustarEscalaFolha();
+  });
   document.getElementById('chk-recolher').addEventListener('click',function(){
     var r=document.getElementById('checklist').classList.toggle('recolhido');
     this.setAttribute('aria-expanded', r?'false':'true');

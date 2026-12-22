@@ -192,6 +192,16 @@
     { id: 'atendimento', nome: 'Texto livre', cab: '', fixo: '', hd: false, hdPadrao: '' }
   ];
 
+  // t203: frase do encaminhamento. 0 causas: "Encaminho paciente para avaliação com X.";
+  // 1 causa: "... com X devido a a."; 2+: ", " entre as causas e " e " antes da última.
+  function textoEncaminhamento(especialidade, causas) {
+    var cs = (causas || []).filter(function (c) { return c; });
+    var base = 'Encaminho paciente para avaliação com ' + especialidade;
+    if (!cs.length) return base + '.';
+    var lista = cs.length === 1 ? cs[0] : cs.slice(0, -1).join(', ') + ' e ' + cs[cs.length - 1];
+    return base + ' devido a ' + lista + '.';
+  }
+
   // Novos modelos: acrescente o tipo em TIPOS e o id na aba desejada.
   var ABAS = [
     // t174: Conversão à esquerda de Exames (como no Padrão Softclyn)
@@ -202,11 +212,28 @@
     { id: 'prescricoes', nome: 'Prescrições padrão', tipos: ['vitd-b12-mg','b12-injetavel','noripurum'] }
   ];
   (function () {
-    // t141: aba Encaminhamentos. As especialidades e os modelos serão enviados pelo Marcell;
-    // por enquanto só um item de exemplo, claramente marcado.
-    TIPOS.push({ id: 'enc-exemplo', nome: 'Exemplo — especialidade a definir', cab: '', fixo: '', hd: false, hdPadrao: '', semData: true,
-      corpo: ['ENCAMINHAMENTO', '', '[EXEMPLO — TEXTO DO ENCAMINHAMENTO A DEFINIR]'] });
-    ABAS.push({ id: 'encaminhamentos', nome: 'Encaminhamentos', tipos: ['enc-exemplo'] });
+    // t203: aba Encaminhamentos — encaminhamentos padrão aprovados pelo Marcell (12 especialidades em ordem alfabética,
+    // cada uma com suas causas padrão). A folha começa com o texto base (0 causas) e o painel "Causas padrão"
+    // (src/tpl.html) reescreve a frase conforme as causas marcadas.
+    var ENCAMINHAMENTOS = [
+      { id: 'enc-cirurgia-vascular', nome: 'Cirurgia Vascular', causas: ['doença arterial obstrutiva periférica (DAOP)', 'aneurisma de aorta abdominal', 'insuficiência venosa crônica / varizes'] },
+      { id: 'enc-endocrinologia', nome: 'Endocrinologia', causas: ['diabetes descompensada', 'obesidade', 'síndrome metabólica', 'hipotireoidismo', 'hipertireoidismo'] },
+      { id: 'enc-gastroenterologia', nome: 'Gastroenterologia', causas: ['gastrite', 'DRGE'] },
+      { id: 'enc-hematologia', nome: 'Hematologia', causas: ['anemia a esclarecer', 'investigação de trombofilia'] },
+      { id: 'enc-nefrologia', nome: 'Nefrologia', causas: ['doença renal crônica', 'proteinúria'] },
+      { id: 'enc-neurologia', nome: 'Neurologia', causas: ['tontura / síncope com investigação cardiológica dentro da normalidade', 'seguimento pós-AVC / AIT'] },
+      { id: 'enc-nutricionista', nome: 'Nutricionista', causas: ['diabetes descompensada', 'obesidade', 'síndrome metabólica'] },
+      { id: 'enc-otorrinolaringologia', nome: 'Otorrinolaringologia', causas: ['vertigem / tontura com investigação cardiológica dentro da normalidade', 'avaliação de via aérea superior por ronco / SAOS'] },
+      { id: 'enc-pneumologia', nome: 'Pneumologia', causas: ['dispneia a esclarecer com exames cardiovasculares dentro da normalidade', 'DPOC', 'cessação de tabagismo', 'Síndrome da Apneia Obstrutiva do Sono acentuada'] },
+      { id: 'enc-psicologia', nome: 'Psicologia', causas: ['transtorno de ansiedade', 'transtorno depressivo', 'insônia'] },
+      { id: 'enc-psiquiatria', nome: 'Psiquiatria', causas: ['transtorno de ansiedade', 'transtorno depressivo', 'insônia'] },
+      { id: 'enc-urologia', nome: 'Urologia', causas: ['disfunção erétil', 'sintomas prostáticos / HPB'] }
+    ];
+    ENCAMINHAMENTOS.forEach(function (e) {
+      TIPOS.push({ id: e.id, nome: e.nome, cab: '', fixo: '', hd: false, hdPadrao: '', semData: true, causas: e.causas.slice(),
+        corpo: ['ENCAMINHAMENTO', '', textoEncaminhamento(e.nome, [])] });
+    });
+    ABAS.push({ id: 'encaminhamentos', nome: 'Encaminhamentos', tipos: ENCAMINHAMENTOS.map(function (e) { return e.id; }) });
     ABAS.forEach(function (a) { if (a.id === 'atendimentos') a.tipos = a.tipos.concat(['risco-cirurgico-f','risco-cirurgico-m']); });
     PRESCRICOES.forEach(function (t) { TIPOS.push(t); });
     RISCOS.forEach(function (t) { TIPOS.push(t); });
@@ -711,6 +738,6 @@
     return zip(arquivosDocx(documentXml(par, opts), assets, rodape, partes.data));
   }
 
-  var api = { LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
+  var api = { textoEncaminhamento: textoEncaminhamento, LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);
