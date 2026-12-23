@@ -204,8 +204,8 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await E(`document.getElementById('aba-encaminhamentos').click()`);await sleep(250);
   ok(await E(`!document.getElementById('tipo-wrap').classList.contains('oculto') && document.querySelector('#tipo-wrap label').textContent==='Especialidade'`),'seletor "Especialidade" visível');
   const folhaE=await E(`document.getElementById('editor').innerText`);
-  ok(/ENCAMINHAMENTO/.test(folhaE) && /ENCAMINHO PACIENTE PARA AVALIAÇÃO COM CIRURGIA VASCULAR\./.test(folhaE) && !/A DEFINIR/.test(folhaE),'folha com o encaminhamento base da 1ª especialidade (t203): '+JSON.stringify(folhaE));
-  ok((await E(`document.getElementById('tipo').selectedOptions[0].textContent`))==='Cirurgia Vascular' && !(await E(`[...document.getElementById('tipo').options].some(o=>/exemplo|a definir/i.test(o.textContent+o.value))`)),'1ª especialidade Cirurgia Vascular, sem exemplo/a definir (t203)');
+  ok(/À ENDOCRINOLOGIA/.test(folhaE) && /ENCAMINHO PACIENTE PARA AVALIAÇÃO\./.test(folhaE) && /GRATO,/.test(folhaE) && /À DISPOSIÇÃO\./.test(folhaE) && !/^ENCAMINHAMENTO$/m.test(folhaE) && !/A DEFINIR/.test(folhaE),'folha com o encaminhamento base da 1ª especialidade (t203): '+JSON.stringify(folhaE));
+  ok((await E(`document.getElementById('tipo').selectedOptions[0].textContent`))==='Endocrinologia' && !(await E(`[...document.getElementById('tipo').options].some(o=>/exemplo|a definir/i.test(o.textContent+o.value))`)),'1ª especialidade Endocrinologia (t205), sem exemplo/a definir (t203)');
   ok(await E(`document.getElementById('checklist').classList.contains('oculto')`),'sem checklist nessa aba');
   await porNome('P. EXEMPLO');await sleep(100);
   await E(`(function(){var p=[...document.querySelectorAll('#editor p')].find(p=>/ENCAMINHO PACIENTE PARA AVALIA/.test(p.textContent));p.textContent='TEXTO EDITADO DE TESTE';p.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(100);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* t203 — Encaminhamentos padrão: 12 especialidades em ordem alfabética, painel "Causas padrão", frase montada
+/* t203 — Encaminhamentos padrão: 12 especialidades na ordem do Marcell (t205), painel "Causas padrão", frase montada
    com uma ou várias causas, NOME: preservado, Padrão Softclyn em Imesp/Mais Saúde, timbre em Congonhal,
    celular 390 px, @media print, LGPD e 0 erros de JS. Prévias reais apenas com P. EXEMPLO. */
 const http=require('http'),{spawn,execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
@@ -15,20 +15,24 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'
 const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://x').pathname);if(p==='/documentos'||p==='/documentos/')p='/documentos/index.html';const f=path.join(SITE_DIR,p.replace('/documentos/',''));if(!f.startsWith(SITE_DIR)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);return res.end();}res.writeHead(200,{'Cache-Control':'no-store','Content-Type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(res);});
 
 const ESP=[
- ['enc-cirurgia-vascular','Cirurgia Vascular',['doença arterial obstrutiva periférica (DAOP)','aneurisma de aorta abdominal','insuficiência venosa crônica / varizes']],
- ['enc-endocrinologia','Endocrinologia',['diabetes descompensada','obesidade','síndrome metabólica','hipotireoidismo','hipertireoidismo']],
- ['enc-gastroenterologia','Gastroenterologia',['gastrite','DRGE']],
- ['enc-hematologia','Hematologia',['anemia a esclarecer','investigação de trombofilia']],
- ['enc-nefrologia','Nefrologia',['doença renal crônica','proteinúria']],
- ['enc-neurologia','Neurologia',['tontura / síncope com investigação cardiológica dentro da normalidade','seguimento pós-AVC / AIT']],
- ['enc-nutricionista','Nutricionista',['diabetes descompensada','obesidade','síndrome metabólica']],
- ['enc-otorrinolaringologia','Otorrinolaringologia',['vertigem / tontura com investigação cardiológica dentro da normalidade','avaliação de via aérea superior por ronco / SAOS']],
- ['enc-pneumologia','Pneumologia',['dispneia a esclarecer com exames cardiovasculares dentro da normalidade','DPOC','cessação de tabagismo','Síndrome da Apneia Obstrutiva do Sono acentuada']],
- ['enc-psicologia','Psicologia',['transtorno de ansiedade','transtorno depressivo','insônia']],
- ['enc-psiquiatria','Psiquiatria',['transtorno de ansiedade','transtorno depressivo','insônia']],
- ['enc-urologia','Urologia',['disfunção erétil','sintomas prostáticos / HPB']]
+ ['enc-endocrinologia','Endocrinologia',['Diabetes Descompensada','Obesidade','Síndrome Metabólica','Hipotireoidismo','Hipertireoidismo']],
+ ['enc-nutricionista','Nutricionista',['Diabetes Descompensada','Obesidade','Síndrome Metabólica']],
+ ['enc-nefrologia','Nefrologia',['Doença Renal Crônica','Proteinúria']],
+ ['enc-psiquiatria','Psiquiatria',['Transtorno de Ansiedade','Transtorno Depressivo','Insônia']],
+ ['enc-psicologia','Psicologia',['Transtorno de Ansiedade','Transtorno Depressivo','Insônia']],
+ ['enc-pneumologia','Pneumologia',['Dispneia a Esclarecer com Exames Cardiovasculares dentro da Normalidade','DPOC','Cessação de Tabagismo','Síndrome da Apneia Obstrutiva do Sono Acentuada']],
+ ['enc-cirurgia-vascular','Cirurgia Vascular',['Doença Arterial Obstrutiva Periférica (DAOP)','Aneurisma de Aorta Abdominal','Insuficiência Venosa Crônica / Varizes']],
+ ['enc-neurologia','Neurologia',['Tontura / Síncope com Investigação Cardiológica dentro da Normalidade','Seguimento pós-AVC / AIT']],
+ ['enc-urologia','Urologia',['Disfunção Erétil','Sintomas Prostáticos / HPB']],
+ ['enc-gastroenterologia','Gastroenterologia',['Gastrite','DRGE']],
+ ['enc-otorrinolaringologia','Otorrinolaringologia',['Vertigem / Tontura com Investigação Cardiológica dentro da Normalidade','Avaliação de Via Aérea Superior por Ronco / SAOS']],
+ ['enc-hematologia','Hematologia',['Anemia a Esclarecer','Investigação de Trombofilia']]
 ];
-const frase=(esp,cs)=>{const b='Encaminho paciente para avaliação com '+esp;if(!cs.length)return b+'.';return b+' devido a '+(cs.length===1?cs[0]:cs.slice(0,-1).join(', ')+' e '+cs[cs.length-1])+'.';};
+const frase=(esp,cs)=>{if(!cs.length)return 'ENCAMINHO PACIENTE PARA AVALIAÇÃO.';return 'ENCAMINHO PACIENTE PARA AVALIAÇÃO DEVIDO A '+(cs.length===1?cs[0]:cs.slice(0,-1).join(', ')+' e '+cs[cs.length-1])+'.';};
+// t208: modelo do Marcell — NOME: / (branco) / À ESPECIALIDADE / (branco) / frase / (2 brancos) / GRATO, / (branco) / À DISPOSIÇÃO.
+const corpo=(nome,cs)=>'À '+nome.toUpperCase()+'||'+up(frase(nome,cs))+'|||'+'GRATO,||À DISPOSIÇÃO.';
+const modT=(nome,cs,n)=>'NOME:'+(n?' '+n:'')+'||'+corpo(nome,cs);
+const modSC=(nome,cs)=>corpo(nome,cs);
 const up=s=>s.toUpperCase();
 
 (async()=>{
@@ -88,13 +92,13 @@ const up=s=>s.toUpperCase();
   console.log(BASE?' (site publicado: '+BASE+')':'');
   if(!BASE){
     const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/CACHE\s*=\s*'documentos-v25'/.test(sw) && /CACHE_VENDOR\s*=\s*'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v25 + documentos-vendor-v1');
+  ok(/CACHE\s*=\s*'documentos-v26'/.test(sw) && /CACHE_VENDOR\s*=\s*'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v26 + documentos-vendor-v1');
   ok(crypto.createHash('sha256').update(fs.readFileSync(path.join(SITE_DIR,'src/transcritor-logica.js'))).digest('hex')==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js SHA intacto');
   }
   const html=BASE?await (await fetch(URL0+'index.html?t='+Date.now())).text():fs.readFileSync(path.join(SITE_DIR,'index.html'),'utf8');
   ok(!html.includes('senha-provisoria') && /"provisoria":\s*false/.test(html),'build com DOCUMENTOS_LOGIN_SENHA (provisoria:false, sem senha-provisoria)');
   ok(!/enc-exemplo|especialidade a definir|TEXTO DO ENCAMINHAMENTO A DEFINIR/.test(html+(BASE?'':fs.readFileSync(path.join(SITE_DIR,'src/core.js'),'utf8'))),'placeholder enc-exemplo removido do código e do build');
-  if(BASE){ const swp=await (await fetch(URL0+'sw.js?t='+Date.now())).text(); ok(/CACHE\s*=\s*'documentos-v25'/.test(swp) && /documentos-vendor-v1/.test(swp),'sw.js publicado: documentos-v25 + documentos-vendor-v1'); }
+  if(BASE){ const swp=await (await fetch(URL0+'sw.js?t='+Date.now())).text(); ok(/CACHE\s*=\s*'documentos-v26'/.test(swp) && /documentos-vendor-v1/.test(swp),'sw.js publicado: documentos-v26 + documentos-vendor-v1'); }
 
   await LOGIN.entrar(E);
   const armLogin=await armazenamento();
@@ -103,7 +107,7 @@ const up=s=>s.toUpperCase();
   await abaEnc();
   ok(await E('!document.getElementById("tipo-wrap").classList.contains("oculto") && document.querySelector("#tipo-wrap label").textContent==="Especialidade"'),'seletor "Especialidade" visível');
   const opts=await E('[...document.getElementById("tipo").options].map(o=>[o.value,o.textContent])');
-  ok(JSON.stringify(opts)===JSON.stringify(ESP.map(e=>[e[0],e[1]])),'12 especialidades em ordem alfabética: '+opts.map(o=>o[1]).join(', '));
+  ok(JSON.stringify(opts)===JSON.stringify(ESP.map(e=>[e[0],e[1]])),'12 especialidades na ordem pedida (t205): '+opts.map(o=>o[1]).join(', '));
   ok(!opts.some(o=>/exemplo|a definir/i.test(o.join(' '))),'sem "enc-exemplo" / "a definir"');
   ok(await vis('#causas-enc'),'painel "Causas padrão" visível');
   ok((await E('document.getElementById("causas-titulo").textContent'))==='Causas padrão','título do painel: Causas padrão');
@@ -115,7 +119,7 @@ const up=s=>s.toUpperCase();
     const pc=await causasPainel();
     ok(JSON.stringify(pc)===JSON.stringify(cs), nome+': causas do painel = '+JSON.stringify(pc));
     const f=await folha();
-    ok(f.join('|')==='NOME:||ENCAMINHAMENTO||'+up(frase(nome,[])),'Congonhal/'+nome+' base: '+JSON.stringify(f));
+    ok(f.join('|')===modT(nome,[]),'Congonhal/'+nome+' base: '+JSON.stringify(f));
     ok((await marcadas()).every(x=>!x), nome+': nenhuma causa marcada no início');
   }
 
@@ -124,43 +128,43 @@ const up=s=>s.toUpperCase();
   await porNome('P. EXEMPLO');
   await clicarCausa(0);
   let f=await folha();
-  ok(f.join('|')==='NOME: P. EXEMPLO||ENCAMINHAMENTO||'+up(frase('Endocrinologia',['diabetes descompensada'])),'1 causa: '+JSON.stringify(f));
+  ok(f.join('|')===modT('Endocrinologia',['Diabetes Descompensada'],'P. EXEMPLO'),'1 causa: '+JSON.stringify(f));
   await clicarCausa(2); await clicarCausa(1);
   f=await folha();
-  ok(f.join('|')==='NOME: P. EXEMPLO||ENCAMINHAMENTO||ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA.','3 causas (vírgula e "e"), NOME preservado: '+JSON.stringify(f));
-  ok(/ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA\./.test(await folhaVis()),'frase visível na folha');
+  ok(f.join('|')===modT('Endocrinologia',['Diabetes Descompensada','Obesidade','Síndrome Metabólica'],'P. EXEMPLO'),'3 causas (vírgula e "e"), NOME preservado: '+JSON.stringify(f));
+  ok(/À ENDOCRINOLOGIA[\s\S]*ENCAMINHO PACIENTE PARA AVALIAÇÃO DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA\.[\s\S]*GRATO,[\s\S]*À DISPOSIÇÃO\./.test(await folhaVis()) && !/^ENCAMINHAMENTO$/m.test(await folhaVis()),'frase visível na folha');
   ok(await E('document.querySelectorAll("#pilha .page, #pilha .editor-pilha").length===0 || !document.body.classList.contains("pilha-ativa")'),'1 única folha (sem pilha de várias folhas)');
   await clicarCausa(1);
   f=await folha();
-  ok(f.join('|')==='NOME: P. EXEMPLO||ENCAMINHAMENTO||'+up(frase('Endocrinologia',['diabetes descompensada','síndrome metabólica'])),'desmarcar obesidade → 2 causas com "e": '+JSON.stringify(f));
+  ok(f.join('|')===modT('Endocrinologia',['Diabetes Descompensada','Síndrome Metabólica'],'P. EXEMPLO'),'desmarcar obesidade → 2 causas com "e": '+JSON.stringify(f));
   await clicarCausa(0); await clicarCausa(2);
   f=await folha();
-  ok(f.join('|')==='NOME: P. EXEMPLO||ENCAMINHAMENTO||ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA.' && f[0]==='NOME: P. EXEMPLO','desmarcar tudo → base, NOME preservado: '+JSON.stringify(f));
+  ok(f.join('|')===modT('Endocrinologia',[],'P. EXEMPLO') && f[0]==='NOME: P. EXEMPLO','desmarcar tudo → base, NOME preservado: '+JSON.stringify(f));
   // complemento livre
   await clicarCausa(3);
   await E('(function(){var ed=document.getElementById("editor");var p=document.createElement("p");p.textContent="OBS: EM USO DE LEVOTIROXINA.";ed.appendChild(p);ed.dispatchEvent(new Event("input",{bubbles:true}));})()');await sleep(150);
   await clicarCausa(4);
   f=await folha();
-  ok(f.includes('OBS: EM USO DE LEVOTIROXINA.') && f.includes(up(frase('Endocrinologia',['hipotireoidismo','hipertireoidismo']))) && f[0]==='NOME: P. EXEMPLO','complemento digitado e NOME mantidos ao marcar outra causa: '+JSON.stringify(f));
+  ok(f.includes('OBS: EM USO DE LEVOTIROXINA.') && f.includes(up(frase('Endocrinologia',['Hipotireoidismo','Hipertireoidismo']))) && f.includes('À ENDOCRINOLOGIA') && f.includes('GRATO,') && f[0]==='NOME: P. EXEMPLO','complemento digitado e NOME mantidos ao marcar outra causa: '+JSON.stringify(f));
   ok(await E('document.getElementById("editor").isContentEditable!==false && document.getElementById("editor").getAttribute("contenteditable")==="true"'),'folha editável');
   // trocar de especialidade e voltar mantém
   await especialidade('enc-pneumologia');
   f=await folha();
-  ok(f[0]==='NOME: P. EXEMPLO' && f.includes('ENCAMINHO PACIENTE PARA AVALIAÇÃO COM PNEUMOLOGIA.'),'Pneumologia base com NOME da sessão: '+JSON.stringify(f));
+  ok(f[0]==='NOME: P. EXEMPLO' && f.includes('À PNEUMOLOGIA') && f.includes('ENCAMINHO PACIENTE PARA AVALIAÇÃO.'),'Pneumologia base com NOME da sessão: '+JSON.stringify(f));
   await especialidade('enc-endocrinologia');
   ok(JSON.stringify(await marcadas())===JSON.stringify([false,false,false,true,true]),'voltar à Endocrinologia mantém as causas marcadas');
   // Limpar
   await limpar();
   f=await folha();
   ok((await marcadas()).every(x=>!x),'Limpar desmarca as causas');
-  ok(f.join('|')==='NOME:||ENCAMINHAMENTO||ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA.','Limpar restaura o modelo base (como nos demais documentos, limpa também NOME:): '+JSON.stringify(f));
+  ok(f.join('|')===modT('Endocrinologia',[]),'Limpar restaura o modelo base (como nos demais documentos, limpa também NOME:): '+JSON.stringify(f));
 
   console.log('# 3. Congonhal: Word, Copiar e impressão');
   await porNome('P. EXEMPLO');
   await especialidade('enc-pneumologia');
   await clicarCausa(3); await clicarCausa(1);
   f=await folha();
-  ok(f.includes(up(frase('Pneumologia',['DPOC','Síndrome da Apneia Obstrutiva do Sono acentuada']))) && f[0]==='NOME: P. EXEMPLO','Pneumologia SAOS + DPOC: '+JSON.stringify(f));
+  ok(f.join('|')===modT('Pneumologia',['DPOC','Síndrome da Apneia Obstrutiva do Sono Acentuada'],'P. EXEMPLO') && f[0]==='NOME: P. EXEMPLO','Pneumologia SAOS + DPOC: '+JSON.stringify(f));
   ok(await vis('#page .hdr'),'Congonhal: timbre visível');
   ok((await E('document.getElementById("bprint").classList.contains("pri")')),'Congonhal: Imprimir primário');
   const dx=await baixarDocx();
@@ -180,7 +184,7 @@ const up=s=>s.toUpperCase();
     await porNome('P. EXEMPLO');
     await clicarCausa(1);
     f=await folha();
-    ok(f[0]==='NOME: P. EXEMPLO' && f.includes('ENCAMINHO PACIENTE PARA AVALIAÇÃO COM NUTRICIONISTA DEVIDO A OBESIDADE.'),'Nutricionista em '+loc+': '+JSON.stringify(f));
+    ok(f[0]==='NOME: P. EXEMPLO' && f.join('|')===modT('Nutricionista',['Obesidade'],'P. EXEMPLO'),'Nutricionista em '+loc+': '+JSON.stringify(f));
     const d=await baixarDocx();
     ok(d && d.nome==='ENCAMINHAMENTO - P. EXEMPLO.docx',loc+': Word = '+(d&&d.nome));
   }
@@ -190,27 +194,27 @@ const up=s=>s.toUpperCase();
     await trocar(loc); await abaEnc(); await limpar();
     ok(await E('document.body.classList.contains("modo-softclyn")'),loc+': modo Softclyn');
     const o2=await E('[...document.getElementById("tipo").options].map(o=>o.textContent)');
-    ok(JSON.stringify(o2)===JSON.stringify(ESP.map(e=>e[1])),loc+': 12 especialidades');
+    ok(JSON.stringify(o2)===JSON.stringify(ESP.map(e=>e[1])),loc+': 12 especialidades na ordem pedida (t205)');
     ok(await vis('#causas-enc'),loc+': painel de causas visível');
     await especialidade('enc-endocrinologia');
     f=await folha();
-    ok(f.join('|')==='ENCAMINHAMENTO||ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA.',loc+': base sem NOME: '+JSON.stringify(f));
+    ok(f.join('|')===modSC('Endocrinologia',[]),loc+': base sem NOME: '+JSON.stringify(f));
     await clicarCausa(0); await clicarCausa(1); await clicarCausa(2);
     f=await folha();
-    ok(f.join('|')==='ENCAMINHAMENTO||ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA.',loc+': 3 causas: '+JSON.stringify(f));
+    ok(f.join('|')===modSC('Endocrinologia',['Diabetes Descompensada','Obesidade','Síndrome Metabólica']),loc+': 3 causas: '+JSON.stringify(f));
     ok(!(await vis('#page .hdr')) && !(await vis('#data')),loc+': sem timbre e sem data');
     ok(!/NOME:/.test(await folhaVis()),loc+': sem NOME:');
     const lay=await E('(function(){var pg=getComputedStyle(document.getElementById("page")),p=getComputedStyle(document.querySelector("#editor p"));return [pg.paddingLeft,pg.paddingTop,p.fontFamily,p.fontSize,p.lineHeight].join("|");})()');
     ok(/^75\.59\d*px\|75\.59\d*px\|.*DejaVu Serif Condensed.*\|14\.6667px\|19\.4667px$/.test(lay),loc+': margens 20 mm, DejaVu Serif Condensed 11 pt, entrelinha 14,6 pt ('+lay+')');
     ok(await vis('#bcopyhtml') && (await E('document.getElementById("bcopyhtml").textContent')).trim()==='Copiar Softclyn' && await E('document.getElementById("bcopyhtml").classList.contains("pri")'),loc+': "Copiar Softclyn" primário');
     const cs=await copiar('bcopyhtml');
-    ok(/ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA\./.test(cs) && !/NOME:/.test(cs),loc+': Copiar Softclyn leva a frase sem NOME:');
+    ok(/À ENDOCRINOLOGIA/.test(cs) && /ENCAMINHO PACIENTE PARA AVALIAÇÃO DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA\./.test(cs) && /GRATO,/.test(cs) && /À DISPOSIÇÃO\./.test(cs) && !/NOME:/.test(cs),loc+': Copiar Softclyn leva a frase sem NOME:');
     const d=await baixarDocx();
     const hoje=await E('SoftclynReceituario.dataHoje().replace(/\\//g,"-")');
     ok(d && d.nome==='encaminhamento-'+hoje+'.docx',loc+': Word = '+(d&&d.nome));
     ok(d && !d.partes.some(p=>/media|header/.test(p)) && /SÍNDROME METABÓLICA/.test(d.doc),loc+': Word sem timbre e com a frase');
     await limpar();
-    ok((await marcadas()).every(x=>!x) && (await folha()).join('|')==='ENCAMINHAMENTO||ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA.',loc+': Limpar desmarca e restaura o base');
+    ok((await marcadas()).every(x=>!x) && (await folha()).join('|')===modSC('Endocrinologia',[]),loc+': Limpar desmarca e restaura o base');
   }
 
   console.log('# 6. Celular 390 px');
@@ -231,7 +235,7 @@ const up=s=>s.toUpperCase();
   ok(!(await E('document.getElementById("causas-enc").classList.contains("recolhido")')) && await vis('#lista-causas'),'celular: abrir mostra as causas');
   await clicarCausa(0); await clicarCausa(1); await clicarCausa(2);
   f=await folha();
-  ok(f[0]==='NOME: P. EXEMPLO' && f.includes('ENCAMINHO PACIENTE PARA AVALIAÇÃO COM ENDOCRINOLOGIA DEVIDO A DIABETES DESCOMPENSADA, OBESIDADE E SÍNDROME METABÓLICA.'),'celular: causas usáveis por toque/clique: '+JSON.stringify(f));
+  ok(f[0]==='NOME: P. EXEMPLO' && f.join('|')===modT('Endocrinologia',['Diabetes Descompensada','Obesidade','Síndrome Metabólica'],'P. EXEMPLO'),'celular: causas usáveis por toque/clique: '+JSON.stringify(f));
   await semRol('celular 390px com causas marcadas');
   await shot('t203-encaminhamentos-celular-390.png');
   await ev('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false}); await sleep(400);

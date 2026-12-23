@@ -1235,15 +1235,15 @@ var LOGIN_CFG=@@LOGIN@@;
     });
   }
   function mostrarCausasEnc(){ $('causas-enc').classList.toggle('oculto', !ehEncaminhamento($('tipo').value)); montarCausasEnc(); }
-  // Reescreve só a frase "Encaminho paciente para avaliação com ..." da folha (ou a insere depois do título),
-  // mantendo NOME:, título e qualquer complemento digitado pelo médico.
+  // t208: reescreve só a frase "ENCAMINHO PACIENTE PARA AVALIAÇÃO ..." da folha (ou a insere depois da linha
+  // "À [ESPECIALIDADE]"), mantendo NOME:, destinatário, fechamento e qualquer complemento digitado pelo médico.
   function aplicarCausasEnc(id){
     var t=R.tipo(id), frase=RD.textoEncaminhamento(t.nome, causasDoTipo(id));
     var ps=[].slice.call(ed.querySelectorAll('p')), alvo=null, titulo=null;
     ps.forEach(function(p){
       var x=(p.textContent||'').replace(/\u00a0/g,' ').trim();
-      if(!alvo && /^encaminho paciente para avalia[cç][aã]o com /i.test(x)) alvo=p;
-      if(!titulo && /^encaminhamento$/i.test(x)) titulo=p;
+      if(!alvo && /^encaminho paciente para avalia[cç][aã]o\b/i.test(x)) alvo=p;
+      if(!titulo && /^à\s+\S/i.test(x) && !/^à disposi[cç][aã]o/i.test(x)) titulo=p;
     });
     if(alvo){ alvo.textContent=frase; }
     else {

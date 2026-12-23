@@ -118,3 +118,13 @@ Site de arquivo único (`index.html`, sem backend). Tudo roda no navegador; nada
 - Para acrescentar ou mudar causas: editar a lista `ENCAMINHAMENTOS` em `src/core.js` e rodar `python3 build.py`.
 - Cache do service worker: `documentos-v25` (mantendo `documentos-vendor-v1`).
 - Testes: `node test/t203.test.js` (Chrome headless; `BASE_URL` opcional para o site publicado) + suítes anteriores. Prévias em `previas/t203-*.png`.
+
+## t205–t209 — Encaminhamentos: nova ordem, iniciais maiúsculas nas causas e modelo do Marcell (cache documentos-v26)
+- **t205/t206 (ordem)**: o seletor **Especialidade** segue a ordem pedida pelo Marcell, nos 5 locais (inclusive no Padrão Softclyn de Imesp e Mais Saúde): Endocrinologia, Nutricionista, Nefrologia, Psiquiatria, Psicologia, Pneumologia, Cirurgia Vascular, Neurologia, Urologia, Gastroenterologia, Otorrinolaringologia, Hematologia. As 12 especialidades e suas causas continuam as mesmas.
+- **t207 (iniciais maiúsculas)**: os nomes das causas no painel **Causas padrão** ficam com iniciais maiúsculas nas palavras principais (ex.: `Doença Arterial Obstrutiva Periférica (DAOP)`, `Insuficiência Venosa Crônica / Varizes`, `Seguimento pós-AVC / AIT`), com preposições/artigos curtos em minúscula e siglas como estão.
+- **t208/t209 (modelo da folha)**: a folha segue o modelo enviado pelo Marcell, sem o título `ENCAMINHAMENTO`:
+  `NOME:` / (linha em branco) / `À [ESPECIALIDADE]` / (linha em branco) / `ENCAMINHO PACIENTE PARA AVALIAÇÃO DEVIDO A [CAUSAS].` / (duas linhas em branco) / `GRATO,` / (linha em branco) / `À DISPOSIÇÃO.`
+  Sem causa marcada a frase é `ENCAMINHO PACIENTE PARA AVALIAÇÃO.`. Todas as especialidades usam `À`, inclusive `À NUTRICIONISTA` e `À PSICOLOGIA` (t209). A folha continua toda em maiúsculas, como o modelo e os demais documentos.
+- Marcar/desmarcar causas reescreve só a frase, mantendo `NOME:`, a linha `À [ESPECIALIDADE]`, o fechamento e complementos digitados. Imesp e Mais Saúde seguem o Padrão Softclyn (sem `NOME:` e sem timbre); Congonhal, Íntegra e Pronto Atendimento mantêm timbre e `NOME:`. Os nomes de arquivo do Word não mudaram.
+- Cache do service worker: `documentos-v26` (mantendo `documentos-vendor-v1`).
+- Testes: `node test/t203.test.js` (aceita `BASE_URL` para o site publicado) + suítes anteriores. Prévias em `previas/t208-*.png`.

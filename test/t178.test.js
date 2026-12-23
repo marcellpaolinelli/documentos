@@ -138,7 +138,7 @@ function amostra(aba,tipo){
   ok(!/senha-provisoria/i.test(htmlDoc) && /"provisoria": false/.test(htmlDoc),'index.html com o hash da senha real (não a provisória)');
   ok(!/>Copiar HTML simples</.test(htmlDoc) && />Copiar Softclyn</.test(htmlDoc),'botão renomeado para "Copiar Softclyn" no index.html');
   const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/'documentos-v25'/.test(sw)&&/'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v25 + documentos-vendor-v1');
+  ok(/'documentos-v26'/.test(sw)&&/'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v26 + documentos-vendor-v1');
   const shaT=execFileSync('sha256sum',[path.join(SITE_DIR,'src','transcritor-logica.js')]).toString().split(' ')[0];
   ok(shaT==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js intacto');
   const scCore=fs.readFileSync(path.join(SC_DIR,'src','core.js'),'utf8').replace('root.Receituario = api','root.SoftclynReceituario = api');
@@ -260,7 +260,8 @@ function amostra(aba,tipo){
     const depois=await fotoLocal();
     ok(depois.abas===antes.abas, loc+': mesmas abas ('+depois.abas+')');
     for(const k of Object.keys(antes)){
-      if(k==='enc-exemplo') continue; // t203: o exemplo provisório foi substituído pelos encaminhamentos padrão (conferidos em t203)
+      if(k==='enc-exemplo') continue;
+      if(/^enc-/.test(k)) continue; // t205–t209: encaminhamentos mudaram de propósito (ordem, iniciais das causas e modelo t208); conferidos em t203 // t203: o exemplo provisório foi substituído pelos encaminhamentos padrão (conferidos em t203)
       if(k==='abas') continue;
       if(k==='botoes'){ for(const a of Object.keys(antes.botoes)) ok(antes.botoes[a]===depois.botoes[a], loc+'/'+a+': mesmos botões e pasta'+(antes.botoes[a]===depois.botoes[a]?'':' — antes='+antes.botoes[a]+' depois='+depois.botoes[a])); continue; }
       const A=antes[k],D=depois[k]||{};

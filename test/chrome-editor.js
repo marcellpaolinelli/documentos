@@ -620,7 +620,7 @@ async function waitPort() {
       swInfo=await esperarSW();
     }
     if(!swInfo||!swInfo.ok) throw new Error('SW não ficou pronto: '+JSON.stringify(swInfo));
-    if(swInfo.keys.join()!=='documentos-v25') throw new Error('caches esperados só documentos-v25: '+swInfo.keys.join());
+    if(swInfo.keys.join()!=='documentos-v26') throw new Error('caches esperados só documentos-v26: '+swInfo.keys.join());
     if(!/\/documentos\/sw\.js$/.test(swInfo.script||'')) throw new Error('escopo inesperado do SW: '+swInfo.script);
     const vazou=await evalFn(`(async function(){
       var keys=await caches.keys();
