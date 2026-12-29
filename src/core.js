@@ -244,6 +244,113 @@
     RISCOS.forEach(function (t) { TIPOS.push(t); });
   })();
 
+  // t232: modelos do Pronto Atendimento, transcritos do arquivo "medicações mais usadas" enviado pelo Marcell
+  // (assets-pa/medicacoes-mais-usadas.docx). Só formatação normalizada: sem caracteres invisíveis, linhas coladas separadas,
+  // marcador '-ITEM' sem espaço. Conteúdo clínico fiel. Aparecem só no Pronto Atendimento (soLocal).
+  var MODELOS_PA = [
+    { id: "pa-soro-nasal", nome: "Soro fisiológico nasal", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
+    { id: "pa-amoxclav875-soro", nome: "Amoxicilina + clavulanato 875 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "", "-AMOXICILINA+CLAVULANATO 875+125 MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS"] },
+    { id: "pa-amox875-soro", nome: "Amoxicilina 875 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AMOXICILINA 875 MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
+    { id: "pa-azitro-soro", nome: "Azitromicina 500 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AZITROMICINA 500 MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
+    { id: "pa-amoxclav500-soro", nome: "Amoxicilina + clavulanato 500 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AMOXICILINA+CLAVULANATO 500+125 MG", "TOMAR 01 COMPRIMIDO DE 08/08H POR 7 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
+    { id: "pa-soro-lisador", nome: "Soro nasal + Lisador Dip", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "", "-LISADOR DIP 1 G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR OU FEBRE"] },
+    { id: "pa-soro-koide-lisador", nome: "Soro nasal + Kóide D + Lisador Dip", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "", "-KÓIDE D", "TOMAR 5 ML DE 8/8H POR 5 DIAS", "", "-LISADOR DIP 1 G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR OU FEBRE"] },
+    { id: "pa-soro-prednisona-altiva", nome: "Soro nasal + Prednisona + Altiva", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "", "-PREDNISONA 20 MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS", "", "-ALTIVA 180 MG", "TOMAR 01 COMPRIMIDO À NOITE POR 5 DIAS"] },
+    { id: "pa-moxi-soro", nome: "Moxifloxacino 400 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-MOXIFLOXACINO 400MG", "TOMAR 01 COMPRIMIDO AO DIA POR 7 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
+    { id: "pa-bilastina-prednisona-soro", nome: "Bilastina + Prednisona + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "1) BILASTINA 20 MG", "", "TOMAR 01 COMPRIMIDO CEDO EM JEJUM POR 5 DIAS", "", "2) PREDNISONA 20 MG", "", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
+    { id: "pa-soro-ambroxol-prednisona", nome: "Soro nasal + Ambroxol + Prednisona", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "-AMBROXOL 30MG/5ML", "TOMAR 5 ML DE 8/8H POR 5 DIAS", "", "-PREDNISONA 20MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 3 DIAS"] },
+    { id: "pa-prednisona-desloratadina", nome: "Prednisona + Desloratadina", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-PREDNISONA 20 MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS", "", "-DESLORATADINA 5 MG", "TOMAR 01 COMPRIMIDO À NOITE POR 5 DIAS"] },
+    { id: "pa-azitro-koide", nome: "Azitromicina + Kóide D", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AZITROMICINA 500 MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "-KÓIDE D", "TOMAR 10 ML DE 8/8H POR 5 DIAS"] },
+    { id: "pa-amox500-ibuprofeno-soro", nome: "Amoxicilina 500 + Ibuprofeno + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "1) AMOXICILINA 500 MG", "", "TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS", "", "2) IBUPROFENO 600 MG", "", "TOMAR 01 COMPRIMIDO DE 8/8H POR 5 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA PELO MENOS 4 VEZES AO DIA"] },
+    { id: "pa-meloxicam-miosan", nome: "Meloxicam + Miosan", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-MELOXICAM 15 MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "-MIOSAN 5 MG", "TOMAR 01 COMPRIMIDO À NOITE POR 5 DIAS"] },
+    { id: "pa-traturil1-pyridium", nome: "Traturil 01 dose + Pyridium", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "TRATURIL ---------------------- 01 DOSE", "DISSOLVER 1 SACHÊ EM MEIO COPO DE ÁGUA E TOMAR EM DOSE ÚNICA, À NOITE", "", "PYRIDIUM 200MG", "TOMAR 01 COMPRIMIDO DE 8/8H APÓS REFEIÇÕES, SE DOR"] },
+    { id: "pa-traturil2", nome: "Traturil 02 doses", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "TRATURIL ---------------------- 02 DOSES", "DISSOLVER 1 SACHÊ EM MEIO COPO DE ÁGUA E TOMAR EM À NOITE, POR 2 NOITES"] },
+    { id: "pa-ceftriaxona", nome: "Ceftriaxona intramuscular", aba: 'prescricoes', semData: true, corpo: ["USO INTRAMUSCULAR:", "", "-CEFTRIAXONA 1G", "APLICAR 2G UMA VEZ AO DIA POR 7 DIAS"] },
+    { id: "pa-itu", nome: "ITU", aba: 'prescricoes', semData: true, corpo: ["ITU:", "", "USO ORAL:", "", "1)CEFUROXIMA 250 MG", "", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS"] },
+    { id: "pa-geca", nome: "GECA", aba: 'prescricoes', semData: true, corpo: ["GECA:", "", "USO ORAL:", "", "-SORO DE REIDRATAÇÃO ORAL", "REALIZAR O PREPARO EM 1L DE ÁGUA E TOMAR COM FREQUÊNCIA", "", "-FLORATIL 200 MG", "TOMAR 01 CÁPSULA DE 12/12H POR 3 DIAS", "", "-VONAU FLASH 8 MG", "TOMAR 01 COMPRIMIDO SUBLINGUAL DE 12/12 HORAS SE NÁUSEA OU VÔMITOS", "", "-BUSCOPAN COMPOSTO", "TOMAR 01 COMPRIMIDO DE 8/8H SE DOR"] },
+    { id: "pa-cipro-metronidazol", nome: "Ciprofloxacino + Metronidazol", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "1) CIPROFLOXACINO 500MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS", "", "2) METRONIDAZOL 400MG", "TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS"] },
+    { id: "pa-decadron-otologico", nome: "Decadron colírio otológico", aba: 'prescricoes', semData: true, corpo: ["USO OTOLÓGICO:", "-DECADRON COLÍRIO", "APLICAR 4 GOTAS DE 12/12H POR 7 DIAS NO OUVIDO"] },
+    { id: "pa-fly-floratil-buscopan", nome: "Fly + Floratil + Buscopan", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-FLY 250 MG", "TOMAR 01 CÁPSULA DE 12/12H POR 5 DIAS", "", "-FLORATIL 200MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 3 DIAS", "", "-BUSCOPAN COMPOSTO", "TOMAR 01 COMPRIMIDO DE 8/8H SE DOR"] },
+    { id: "pa-ibu-lisador-naramig", nome: "Ibuprofeno + Lisador Dip + Naramig", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-IBUPROFENO 600MG", "TOMAR 01 COMPRIMIDO DE 8/8H POR ATÉ 5 DIAS", "", "-LISADOR DIP 1 G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR", "", "-NARAMIG 2,5 MG -------------- 02 CAIXAS", "TOMAR 01 COMPRIMIDO DE 12/12H SE DOR INTENSA"] },
+    { id: "pa-conjuntivite", nome: "CONJUNTIVITE", aba: 'prescricoes', semData: true, corpo: ["CONJUNTIVITE:", "", "USO OCULAR:", "", "1) TOBRAMICINA COLÍRIO -------------------------------- 02 FRASCOS", "APLICAR 2 GOTAS EM CADA OLHO DE 4/4H POR 7 DIAS", "", "USO OCULAR:", "-LACRIMA PLUS ------------------------ 01 FRASCO", "APLICAR 2 GOTAS EM CADA OLHO SEMPRE QUE NECESSÁRIO", "", "USO OCULAR", "REGENCEL POMADA ------------------- 01 TUBO", "APLICAR 1CM DA POMADA NA PARTE INTERNA DA PALPEBRA DE 8/8H POR 7 DIAS"] },
+    { id: "pa-penicilina-benzatina", nome: "Penicilina benzatina", aba: 'prescricoes', semData: true, corpo: ["USO INTRAMUSCULAR:", "", "-PENICILINA BENZATINA 1.200.000 UI", "APLICAR IM EM GLÚTEO DOSE ÚNICA"] },
+    { id: "pa-diosmin", nome: "Diosmin", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "1) DIOSMIN 950+100 MG", "TOMAR 1 COMPRIMIDO, 3 VEZES AO DIA, POR 4 DIAS, SEGUIDOS DE 1 COMPRIMIDO, 2 VEZES AO DIA, POR 3 DIAS."] },
+    { id: "pa-sro-lisador-vonau", nome: "Soro de reidratação oral + Lisador Dip + Vonau", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-SORO DE REIDRATAÇÃO ORAL", "DILUIR O CONTEÚDO DE 1 ENVELOPE EM 1L DE ÁGUA E TOMAR 2L POR DIA", "", "-LISADOR DIP 1 G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR OU FEBRE", "", "-VONAU 4 MG", "TOMAR 01 COMPRIMIDO SUBLINGUAL DE 8/8H SE NÁUSEA OU VÔMITOS"] },
+    { id: "pa-tansulosina-buscopan-toragesic", nome: "Tansulosina + Buscopan + Toragesic SL", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-TANSULOSINA 0,4 MG", "TOMAR 01 COMPRIMIDO À NOITE ATÉ EXPELIR O CÁLCULO", "", "-BUSCOPAN COMPOSTO", "TOMAR 01 COMPRIMIDO DE 8/8H SE DOR", "", "USO SUBLINGUAL:", "", "-TORAGESIC SL 10 MG", "TOMAR 01 COMPRIMIDO SUBLINGUAL DE 8/8H POR ATÉ 5 DIAS"] },
+    { id: "pa-soro-ambroxol-lisador", nome: "Soro nasal + Ambroxol + Lisador Dip", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% SPRAY NASAL", "APLICAR 2 JATOS EM CADA NARINA, CONFORME NECESSIDADE", "", "USO ORAL:", "", "-AMBROXOL 30MG/5ML", "TOMAR 5 ML DE 8/8H POR 5 DIAS", "", "-LISADOR DIP 1G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR OU FEBRE"] },
+    { id: "pa-altiva", nome: "Altiva 180", aba: 'prescricoes', semData: true, corpo: ["ALTIVA  180 MG --------------------------------------------------1 CX", "TOMAR 1 CP  1 X POR DIA POR 5 DIAS"] },
+    { id: "pa-pantoprazol-domperidona", nome: "Pantoprazol + Domperidona", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-PANTOPRAZOL 40MG", "TOMAR 01 COMPRIMIDO CEDO, EM JEJUM POR 2 MESES", "", "-DOMPERIDONA 10MG", "TOMAR 01 COMPRIMIDO ANTES DO CAFÉ DA MANHÃ, ALMOÇO E JANTAR"] },
+    { id: "pa-permetrina-ivermectina", nome: "Permetrina + Ivermectina", aba: 'prescricoes', semData: true, corpo: ["USO TÓPICO:", "", "-PERMETRINA 5%", "APLICAR NA PELE E DEIXAR AGIR POR 14H (TOMAR BANHO APÓS)", "", "USO ORAL:", "-IVERMECTINA 6 MG", "TOMAR 01 COMPRIMIDO DOSE ÚNICA"] },
+    { id: "pa-cefalexina-nimesulida-lisador", nome: "Cefalexina + Nimesulida + Lisador Dip", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-CEFALEXINA 500MG", "TOMAR 01 COMPRIMIDO DE 6/6H POR 10 DIAS", "", "-NIMESULIDA 100MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 5 DIAS", "", "-LISADOR DIP 1G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR OU FEBRE"] },
+    { id: "pa-aciclovir", nome: "Aciclovir", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "1) ACICLOVIR 400 MG", "", "TOMAR 2 CP, 5 VEZES AO DIA, DE 4/4H (NÃO TOMAR DOSE NA MADRUGADA) POR 7 DIAS"] },
+    { id: "pa-biogg", nome: "Bio GG", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-BIO GG CÁPSULA", "TOMAR 1 CÁPSULA AO DIA POR 3 DIAS"] },
+    { id: "pa-amoxclav875", nome: "Amoxicilina + clavulanato 875", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AMOXICILINA+CLAVULANATO 875+125 MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS"] },
+    { id: "pa-amox875-otociriax", nome: "Amoxicilina 875 + Otociriax", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AMOXICILINA 875 MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS", "", "USO OTOLÓGICO:", "-OTOCIRIAX", "APLICAR 3 GOTAS NO OUVIDO AFETADO DUAS VEZES AO DIA POR 7 DIAS"] },
+    { id: "pa-ibu-lisador", nome: "Ibuprofeno + Lisador Dip", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-IBUPROFENO 600MG", "TOMAR 01 COMPRIMIDO DE 8/8H POR ATÉ 5 DIAS", "", "-LISADOR DIP 1 G", "TOMAR 01 COMPRIMIDO DE 6/6H SE DOR"] },
+    { id: "pa-buscopan", nome: "Buscopan composto", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "-BUSCOPAN COMPOSTO", "TOMAR 01 COMPRIMIDO DE 8/8H SE DOR"] },
+    { id: "pa-prednisona", nome: "Prednisona 20", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-PREDNISONA 20 MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS"] },
+    { id: "pa-fanciclovir", nome: "Fanciclovir", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-FANCICLOVIR 500 MG", "TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS"] },
+    { id: "pa-terapia-expulsiva", nome: "Terapia expulsiva", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-TANSULOSINA 0,4 MG", "TOMAR 01 COMPRIMIDO À NOITE ATÉ EXPELIR O CÁLCULO", "", "-ALGIE 150MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "-BUSCOPAN COMPOSTO", "TOMAR 01 COMPRIMIDO DE 8/8H SE DOR", "", "USO SUBLINGUAL:", "", "-TORAGESIC SL 10 MG", "TOMAR 01 COMPRIMIDO SUBLINGUAL DE 8/8H POR ATÉ 5 DIAS"] },
+    { id: "pa-ex-hemograma-ns1", nome: "Hemograma + NS1", aba: 'exames', corpo: ["SOLICITO:", "", "HEMOGRAMA COMPLETO", "TESTE RÁPIDO PARA DENGUE (NS1)"] },
+    { id: "pa-ex-covid-influenza", nome: "Covid + Influenza", aba: 'exames', corpo: ["SOLICITO:", "", "TESTE DE ANTÍGENO PARA COVID-19", "TESTE RÁPIDO PARA INFLUENZA A E B"] },
+    { id: "pa-ex-covid-influenza-ns1-hemograma", nome: "Covid + Influenza + NS1 + Hemograma", aba: 'exames', corpo: ["SOLICITO:", "", "TESTE DE ANTÍGENO PARA COVID-19", "TESTE RÁPIDO PARA INFLUENZA A E B", "TESTE RAPIDO PARA DENGUE (NS1)", "HEMOGRAMA COMPLETO"] },
+    { id: "pa-ex-anti-ttg", nome: "Anti-TTG + Anti-gliadina + Tolerância à lactose", aba: 'exames', corpo: ["SOLICITO:", "ANTI-TTG IgA e IgG", "ANTI-GLIADINA IgA e IgG", "TESTE DE TOLERÂNCIA À LACTOSE"] },
+    { id: "pa-ex-endoscopia", nome: "Endoscopia digestiva alta", aba: 'exames', corpo: ["SOLICITO:", "ENDOSCOPIA DIGESTIVA ALTA", "HD: GASTRITE?"] },
+    { id: "pa-atend-portaria", nome: "Atendimento portaria", aba: 'atendimentos', semNome: true, corpo: ["ATENDIMENTO PORTARIA:", "-HMA: MIALGIA, CEFALEIA E FEBRE HÁ 2 DIAS. NEGA SANGRAMENTOS. NEGA DOR ABDOMINAL", "-AP: NEGA", "-MEDICAMENTOS DE USO CONTÍNUO: NEGA", "-ALERGIAS: NEGA", "", "-EXAME FÍSICO:", "BEG, CHAA", "AR: MVF, SEM RA", "ACV: RCR, 2T, SEM SOPROS", "EXT: SEM EDEMAS, PANTURRILHAS LIVRES", "", "-HD: DENGUE?", "-CD:  HIDRATAÇÃO", "ORIENTO SINAIS DE ALARME E RETORNO SN", "SOLICITO HEMOGRAMA E NS1 AMBULATORIALMENTE"] },
+  ];
+  // t232: agrupamento por diagnóstico das Prescrições padrão / Exames / Atendimentos do Pronto Atendimento.
+  // PROPOSTA para o Marcell conferir: o mapeamento final virá depois; para trocar, basta editar esta tabela.
+  // Cada grupo lista ids de modelos (um modelo pode estar em mais de um grupo). Grupos sem modelo da aba não aparecem.
+  var GRUPOS_DIAGNOSTICOS_PA = [
+    // Parte 1 — mapeamento FINAL definido pelo Marcell (29/12/2026 00:02, assets-pa/mapeamento-diagnosticos-parte1.md)
+    { nome: 'ALERGIA', modelos: ['pa-prednisona-desloratadina', 'pa-soro-prednisona-altiva', 'pa-bilastina-prednisona-soro', 'pa-altiva'] },
+    { nome: 'GECA', modelos: ['pa-geca', 'pa-fly-floratil-buscopan', 'pa-cipro-metronidazol', 'pa-biogg'] },
+    { nome: 'COLITE', modelos: ['pa-cipro-metronidazol', 'pa-fly-floratil-buscopan', 'pa-geca'] },
+    { nome: 'SINUSITE', modelos: ['pa-amoxclav875-soro', 'pa-amoxclav500-soro', 'pa-amox875-soro', 'pa-azitro-soro', 'pa-moxi-soro'] },
+    { nome: 'IVAS', modelos: ['pa-soro-lisador', 'pa-soro-koide-lisador', 'pa-soro-ambroxol-lisador', 'pa-azitro-koide'] },
+    { nome: 'AMIGDALITE', modelos: ['pa-penicilina-benzatina', 'pa-amoxclav875'] },
+    { nome: 'OTITE', modelos: ['pa-decadron-otologico', 'pa-amox875-otociriax'] },
+    { nome: 'COVID / INFLUENZA', modelos: ['pa-ex-covid-influenza', 'pa-ex-covid-influenza-ns1-hemograma', 'pa-soro-lisador', 'pa-soro-koide-lisador', 'pa-soro-ambroxol-lisador'] },
+    // Parte 2 — mapeamento FINAL definido pelo Marcell (29/12/2026 00:05, assets-pa/mapeamento-diagnosticos-parte2.md)
+    { nome: 'DOR OSTEOMUSCULAR', modelos: ['pa-meloxicam-miosan', 'pa-ibu-lisador'] },
+    { nome: 'ITU', modelos: ['pa-itu', 'pa-traturil1-pyridium', 'pa-traturil2', 'pa-ceftriaxona'] },
+    { nome: 'CONJUNTIVITE BACTERIANA / VIRAL / ALÉRGICA', modelos: ['pa-conjuntivite'] },
+    { nome: 'CEFALEIA', modelos: ['pa-ibu-lisador-naramig'] },
+    { nome: 'DENGUE', modelos: ['pa-ex-hemograma-ns1', 'pa-sro-lisador-vonau', 'pa-ex-covid-influenza-ns1-hemograma'] },
+    { nome: 'GASTRITE / DRGE', modelos: ['pa-pantoprazol-domperidona', 'pa-ex-endoscopia', 'pa-buscopan'] },
+    { nome: 'ESCABIOSE', modelos: ['pa-permetrina-ivermectina'] },
+    { nome: 'DPOC / ASMA', modelos: ['pa-prednisona'] },
+    // Parte 3 — mapeamento FINAL definido pelo Marcell (29/12/2026 00:08, assets-pa/mapeamento-diagnosticos-parte3.md)
+    { nome: 'HERPES ZÓSTER', modelos: ['pa-aciclovir', 'pa-fanciclovir'] },
+    { nome: 'CELULITE', modelos: ['pa-cefalexina-nimesulida-lisador'] },
+    { nome: 'CÓLICA NEFRÉTICA', modelos: ['pa-terapia-expulsiva', 'pa-tansulosina-buscopan-toragesic', 'pa-buscopan'] },
+    { nome: 'CRISE HEMORROIDÁRIA', modelos: ['pa-diosmin'] },
+    { nome: 'ANEMIA', modelos: ['noripurum'] },
+    { nome: 'INTOLERÂNCIA À LACTOSE', modelos: ['pa-ex-anti-ttg'] }
+  ];
+  // Os modelos do PA ficam fora de TIPOS (lista geral inalterada) e entram só nas abas do Pronto Atendimento.
+  var TIPOS_PA = MODELOS_PA.map(function (m) {
+    return { id: m.id, nome: m.nome, cab: '', fixo: '', hd: false, hdPadrao: '', semData: !!m.semData, semNome: !!m.semNome, soLocal: 'pronto-atendimento', abaPA: m.aba, corpo: m.corpo.slice() };
+  });
+  function emGrupoPA(id) { return GRUPOS_DIAGNOSTICOS_PA.some(function (g) { return g.modelos.indexOf(id) >= 0; }); }
+  function tipoPA(id) { for (var i = 0; i < TIPOS_PA.length; i++) if (TIPOS_PA[i].id === id) return TIPOS_PA[i]; return null; }
+  function tipoDeOutroLocal(tipoId, id) { var t = tipo(tipoId); return !!(t && t.soLocal && t.soLocal !== (id || localAtual)); }
+  // grupos da aba no local atual (só ids visíveis na aba); null quando o local não tem agrupamento
+  function gruposDaAba(abaId, id) {
+    if ((id || localAtual) !== 'pronto-atendimento') return null;
+    var vis = tiposDaAba(abaId).map(function (t) { return t.id; }), usados = {}, out = [];
+    GRUPOS_DIAGNOSTICOS_PA.forEach(function (g) {
+      var ms = g.modelos.filter(function (m) { return vis.indexOf(m) >= 0; });
+      if (ms.length) { out.push({ nome: g.nome, modelos: ms }); ms.forEach(function (m) { usados[m] = true; }); }
+    });
+    // modelos que já existiam no site (exames e atendimentos padrão) e não estão em nenhum diagnóstico ficam no fim, sem cabeçalho.
+    // Modelos do PA sem diagnóstico não aparecem nas Prescrições padrão (parte 3).
+    var resto = vis.filter(function (m) { return !usados[m] && !(abaId === 'prescricoes' && tipoPA(m)); });
+    if (resto.length) out.push({ nome: '', modelos: resto });
+    return out;
+  }
+
+
   function corpoConsulta(fem) {
     var lin='_________________________________________________';
     var beg=fem
@@ -295,14 +402,15 @@
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
   }
-  function tipo(id) { for (var i = 0; i < TIPOS.length; i++) if (TIPOS[i].id === id) return TIPOS[i]; return TIPOS[0]; }
+  function tipo(id) { for (var i = 0; i < TIPOS.length; i++) if (TIPOS[i].id === id) return TIPOS[i]; return tipoPA(id) || TIPOS[0]; } // t232
   function aba(id) { for (var i = 0; i < ABAS.length; i++) if (ABAS[i].id === id) return ABAS[i]; return ABAS[0]; }
-  function tiposDaAba(id) { return aba(id).tipos.map(tipo); }
+  function tiposDaAba(id) { var ids = aba(id).tipos.slice(); if (localAtual === 'pronto-atendimento') TIPOS_PA.forEach(function (t) { if (t.abaPA === id) ids.push(t.id); }); return ids.filter(function (t) { return !tipoOculto(t) && !(localAtual === 'pronto-atendimento' && id === 'prescricoes' && tipoPA(t) && !emGrupoPA(t)); }).map(tipo); } // t232
   function abaDoTipo(tid) {
     var i, j;
     for (i = 0; i < ABAS.length; i++)
       for (j = 0; j < ABAS[i].tipos.length; j++)
         if (ABAS[i].tipos[j] === tid) return ABAS[i];
+    var tp = tipoPA(tid); if (tp) return aba(tp.abaPA); // t232
     return ABAS[0];
   }
 
@@ -387,8 +495,61 @@
     { id: 'integra', nome: 'Íntegra', cidade: CIDADE_A_DEFINIR, timbre: null },
     { id: 'imesp', nome: 'Imesp', cidade: CIDADE_A_DEFINIR, timbre: null },
     { id: 'mais-saude', nome: 'Mais Saúde', cidade: CIDADE_A_DEFINIR, timbre: null },
-    { id: 'pronto-atendimento', nome: 'Pronto Atendimento', cidade: CIDADE_A_DEFINIR, timbre: null }
+    // t232: reformulação do Pronto Atendimento (só este local): receituário com "USO ORAL:", sem a aba Escore Prevent,
+    // Prescrições padrão só com Noripurum e atendimentos padrão sem ATIVIDADE FÍSICA / HISTÓRIA FAMILIAR e com ALERGIAS.
+    { id: 'pronto-atendimento', nome: 'Pronto Atendimento', cidade: CIDADE_A_DEFINIR,
+      timbre: 'pronto-atendimento', cabReceita: 'USO ORAL:', semPrevent: true, tiposOcultos: ['vitd-b12-mg', 'b12-injetavel'], atendimentoPA: true }
   ];
+  // t232: configuração por local (campos acima). Sem campo = comportamento de sempre.
+  function configLocal(id) { return local(id || localAtual) || {}; }
+  function cabReceitaLocal(id) { return configLocal(id).cabReceita || null; }
+  function preventPermitido(id) { return !configLocal(id).semPrevent; }
+  function tipoOculto(tipoId, id) { var o = configLocal(id).tiposOcultos; return !!o && o.indexOf(tipoId) >= 0; }
+  var RE_CAB_ORAL_T232 = /^USO\s+ORAL(?:\s+CONT[IÍ]NUO)?\s*:\s*$/i;
+  // t232: troca só a linha de cabeçalho "USO ORAL CONTÍNUO:" / "USO ORAL:" da receita pelo cabeçalho do local.
+  function ajustarCabReceita(par, tipoId, id) {
+    var cab = cabReceitaLocal(id);
+    if (!cab || tipoId !== 'receita' || !Array.isArray(par)) return par;
+    return par.map(function (l) { return RE_CAB_ORAL_T232.test(String(l == null ? '' : l).trim()) ? cab : l; });
+  }
+  var LINHA_T232 = '_________________________________________________';
+  function semMarcaT232(l) { return String(l == null ? '' : l).replace(RE_FMT, '').trim(); }
+  // t232: atendimentos padrão do Pronto Atendimento (consulta-m / consulta-f): retira as seções ATIVIDADE FÍSICA e
+  // HISTÓRIA FAMILIAR (o título e a linha em branco de preenchimento logo abaixo) e põe "ALERGIAS:" + linha em branco
+  // na posição da antiga HISTÓRIA FAMILIAR. Nos outros locais devolve a folha como está.
+  function ajustarAtendimento(par, tipoId, id) {
+    if (!configLocal(id).atendimentoPA || (tipoId !== 'consulta-m' && tipoId !== 'consulta-f') || !Array.isArray(par)) return par;
+    var out = [], i, posFam = -1;
+    for (i = 0; i < par.length; i++) {
+      var t = semMarcaT232(par[i]);
+      if (/^ATIVIDADE\s+F[IÍ]SICA\s*:/i.test(t) || /^HIST[ÓO]RIA\s+FAMILIAR\s*:/i.test(t)) {
+        var fam = /^HIST/i.test(t);
+        if (par[i + 1] != null && semMarcaT232(par[i + 1]) === LINHA_T232) i++;
+        if (fam) posFam = out.length;
+        continue;
+      }
+      out.push(par[i]);
+    }
+    if (out.some(function (l) { return /^ALERGIAS\s*:/i.test(semMarcaT232(l)); })) return out;
+    if (posFam < 0) {
+      for (i = 0; i < out.length; i++) if (/^MEDICAMENTOS\s+DE\s+USO\s+CONT[IÍ]NUO\s*:/i.test(semMarcaT232(out[i]))) { posFam = i; break; }
+    }
+    if (posFam < 0) posFam = out.length;
+    out.splice(posFam, 0, 'ALERGIAS: ', LINHA_T232);
+    return out;
+  }
+  // volta do Pronto Atendimento para outro local: se a folha ainda é o modelo padrão do PA (sem edição),
+  // devolve o modelo padrão do local; folhas editadas ficam como estão.
+  function restaurarAtendimento(par, tipoId, idAnterior) {
+    if (!configLocal(idAnterior).atendimentoPA || configLocal().atendimentoPA) return par;
+    if ((tipoId !== 'consulta-m' && tipoId !== 'consulta-f') || !Array.isArray(par)) return par;
+    var base = estrutura(tipoId), pa = ajustarAtendimento(base, tipoId, idAnterior);
+    var nome = nomeDoPaciente(par);
+    var igual = par.length === pa.length && par.every(function (l, k) { return l === pa[k]; });
+    if (!igual && nome) { var paN = aplicarNome(pa, nome); igual = par.length === paN.length && par.every(function (l, k) { return l === paN[k]; }); }
+    return igual ? (nome ? aplicarNome(base, nome) : base) : par;
+  }
+  function ajustarFolhaLocal(par, tipoId, id) { return ajustarAtendimento(ajustarCabReceita(par, tipoId, id), tipoId, id); }
   var localAtual = LOCAIS[0].id;
   function local(id) { for (var i = 0; i < LOCAIS.length; i++) if (LOCAIS[i].id === id) return LOCAIS[i]; return null; }
   function setLocal(id) { if (local(id)) localAtual = id; return localAtual; }
@@ -434,7 +595,7 @@
     if (t.corpo && t.corpo.length) {
       t.corpo.forEach(function (l) { p.push(l.indexOf(MARCA_DATA_CORPO) >= 0 ? l.replace(MARCA_DATA_CORPO, cidadeLocal() + ', ' + dataExtenso()) : l); });
     }
-    return p;
+    return ajustarFolhaLocal(p, t.id); // t232
   }
 
 
@@ -481,7 +642,7 @@
       p.push('');
       p.push(o.data || dataHoje());
     }
-    return p;
+    return ajustarFolhaLocal(p, t.id); // t232
   }
 
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -743,6 +904,6 @@
     return zip(arquivosDocx(documentXml(par, opts), assets, rodape, partes.data));
   }
 
-  var api = { textoEncaminhamento: textoEncaminhamento, destinatarioEncaminhamento: destinatarioEncaminhamento, LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
+  var api = { textoEncaminhamento: textoEncaminhamento, destinatarioEncaminhamento: destinatarioEncaminhamento, LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, configLocal: configLocal, cabReceitaLocal: cabReceitaLocal, preventPermitido: preventPermitido, tipoOculto: tipoOculto, ajustarCabReceita: ajustarCabReceita, ajustarAtendimento: ajustarAtendimento, restaurarAtendimento: restaurarAtendimento, ajustarFolhaLocal: ajustarFolhaLocal, MODELOS_PA: MODELOS_PA, GRUPOS_DIAGNOSTICOS_PA: GRUPOS_DIAGNOSTICOS_PA, gruposDaAba: gruposDaAba, tipoDeOutroLocal: tipoDeOutroLocal, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);

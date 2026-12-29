@@ -131,7 +131,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   await E(`document.querySelector('#lista-check input[value=noripurum]').click()`);await sleep(200);
   // t178: Mais Saúde e Imesp agora seguem o Padrão Softclyn (sem cidade); a troca de cidade na pilha é testada com o Pronto Atendimento
   await E(`document.getElementById('local-pill').click()`);await sleep(150);
-  await E(`document.querySelector('#local-menu button[data-local-opt=pronto-atendimento]').click()`);await sleep(300);
+  await E(`document.querySelector('#local-menu button[data-local-opt=integra]').click()`);await sleep(300); // t232: no Pronto Atendimento as vitaminas saíram das Prescrições padrão; a pilha de 2 prescrições é testada na Íntegra (mesmo placeholder de cidade)
   let pil=await E(`[...document.querySelectorAll('#pilha .editor-pilha')].map(e=>/\\[CIDADE A DEFINIR\\], /.test(e.innerText)?'def':(/CONGONHAL, /.test(e.innerText)?'cong':'?')).join()`);
   ok(pil==='def,def','pilha com 2 prescrições: cidade trocada nas duas páginas ('+pil+')');
   // medicamentos: desligar/religar continua achando o fim dos blocos com a cidade nova
