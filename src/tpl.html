@@ -178,8 +178,17 @@ html,body{margin:0;min-height:100%;background:#EEF1F4;font-family:'IBM Plex Sans
 .hdr .l1{position:absolute;left:15.01mm;top:19.5mm;margin-top:-14mm;width:54.79mm;height:18.01mm;background:var(--timbre-logo,url(@@LOGO@@)) 0 0/100% 100% no-repeat}
 html[data-local="pronto-atendimento"] .hdr .l2{display:none} /* t232: sem o endereço de Congonhal */
 html[data-local="pronto-atendimento"] .hdr .l1{width:28.30mm;height:18.01mm;background-size:contain;background-position:left center} /* t232: logo do Hospital das Clínicas Samuel Libânio, proporcional */
+html[data-local="pronto-atendimento"] .hdr .l1{left:50%;transform:translateX(-50%);background-position:center center} /* t248: logo do HCSL centralizada (tela, pilha e impressão) */
 .checklist .grupo-diag{margin:10px 0 3px;padding:3px 4px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--text);border-bottom:1px solid var(--border)} /* t232 */
 .checklist .busca-modelos{width:100%;box-sizing:border-box;margin:0 0 6px;padding:6px 8px;font:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:6px} /* t232 */
+/* t248: PA — cada diagnóstico vira um grupo retrátil (acordeão), recolhido por padrão */
+.checklist button.grupo-diag{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;box-sizing:border-box;margin:2px 0 0;padding:6px 6px;background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:4px 4px 0 0;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--text);text-align:left;cursor:pointer}
+.checklist button.grupo-diag:hover{background:var(--soft)}
+.checklist button.grupo-diag:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.checklist button.grupo-diag .seta-grupo{flex-shrink:0;width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+.checklist button.grupo-diag[aria-expanded="true"] .seta-grupo{transform:rotate(90deg)}
+.checklist .grupo-itens{padding:2px 0 4px 6px}
+.checklist .grupo-itens[hidden]{display:none}
 .hdr .l2{position:absolute;left:78mm;top:12.2mm;width:68.81mm;height:15.35mm;background:var(--timbre-end,url(@@END@@)) -50.47mm -2.19mm/119.28mm 22.18mm no-repeat}
 .hdr .ln{position:absolute;left:14.9mm;top:34.5mm;width:181.5mm;height:.26mm;background:#a0a0a0}
 #editor,.editor-imp{outline:none;padding-top:calc(6mm + 18pt);min-height:48mm;caret-color:#1c2421}
@@ -822,6 +831,7 @@ var LOGIN_CFG=@@LOGIN@@;
   }
   function preencher(par){
     travado=true;
+    if(!preenchendoPosologiaT245) cabSubGuardadoPA=null; // t245: folha trocada; o cabeçalho guardado só vale na volta da forma numérica
     ed.innerHTML='';
     if(modoSoftclyn()){ // t178: como no Padrão Softclyn (t130/t132)
       par=R.semRotulos((par||[]).slice());
@@ -889,6 +899,7 @@ var LOGIN_CFG=@@LOGIN@@;
     try{ var rg=document.createRange(); rg.selectNodeContents(ult); rg.collapse(false); var s=getSelection(); s.removeAllRanges(); s.addRange(rg); }catch(e){}
   }
   function colarTexto(t,html){
+    cabSubGuardadoPA=null; // t245
     if(folhaSoftclyn()){ // t178: em Imesp e Mais Saúde vale para todas as abas
       t=prepararColagemConversao(t,html,$('tipo').value);
       t=window.SoftclynReceituario.semRotulos(String(t).split('\n')).join('\n');
@@ -927,12 +938,51 @@ var LOGIN_CFG=@@LOGIN@@;
       b.title='Passa a posologia numérica (LOSARTANA 50MG 1-0-1) para a forma escrita (TOMAR 01 COMPRIMIDO...)';
     }
   }
+  // t245: no Pronto Atendimento o cabeçalho subcutâneo é livre: a conversão de posologia não insere, não troca e não
+  // força "USO SUBCUTÂNEO CONTÍNUO:". Fica o que foi escrito ("USO SUBCUTÂNEO:" ou "USO SUBCUTÂNEO CONTÍNUO:");
+  // sem cabeçalho subcutâneo escrito, nenhum é acrescentado. Ao passar à forma numérica (que não mostra cabeçalhos),
+  // o cabeçalho escrito fica guardado só na memória da sessão e volta igual ao retornar à forma escrita.
+  var RE_CAB_SUB_T245=/^USO\s+SUBCUT[ÂA]NEO.*:\s*$/i;
+  var cabSubGuardadoPA=null;
+  var preenchendoPosologiaT245=false;
+  function cabsSubT245(lin){ return (lin||[]).map(function(l){return String(l==null?'':l).replace(/\u00a0/g,' ').trim();}).filter(function(l){return RE_CAB_SUB_T245.test(l);}); }
+  function ajustarSubcutaneoPA(antes,r){
+    var linhas=r.linhas;
+    if(modoSoftclyn() || !RD.getLocal || RD.getLocal()!=='pronto-atendimento' || $('tipo').value!=='receita') return linhas;
+    if(r.destino==='numerica'){ cabSubGuardadoPA=cabsSubT245(antes); return linhas; }
+    if(r.destino!=='escrita') return linhas;
+    var escritos=cabsSubT245(antes);
+    if(!escritos.length && cabSubGuardadoPA && cabSubGuardadoPA.length) escritos=cabSubGuardadoPA.slice();
+    var out=linhas.slice(), idx=[], k;
+    for(k=0;k<out.length;k++) if(RE_CAB_SUB_T245.test(String(out[k]).replace(/\u00a0/g,' ').trim())) idx.push(k);
+    if(escritos.length){
+      if(idx.length){ for(k=0;k<idx.length;k++) out[idx[k]]=escritos[Math.min(k,escritos.length-1)]; }
+      else {
+        // põe o cabeçalho guardado logo antes do bloco da insulina (última linha "-..."); senão, no fim
+        var pos=out.length;
+        for(k=out.length-1;k>=0;k--) if(/^\s*-/.test(String(out[k]))) pos=k;
+        if(pos<out.length){ while(pos>0 && String(out[pos-1]).trim()==='') pos--; }
+        var bloco=(pos>0 && String(out[pos-1]).trim()!==''?['']:[]).concat([escritos[0]], pos<out.length?['']:[]);
+        out=out.slice(0,pos).concat(bloco,out.slice(pos));
+      }
+    } else {
+      for(k=idx.length-1;k>=0;k--){
+        var j=idx[k];
+        out.splice(j,1);
+        if(j<out.length && String(out[j]).trim()==='' && j>0 && String(out[j-1]).trim()==='') out.splice(j,1);
+      }
+      while(out.length && String(out[out.length-1]).trim()==='') out.pop();
+    }
+    return out;
+  }
   // Alterna entre forma numérica e escrita (mesma lógica do Transcritor): só na receita.
   function formatarPosologia(auto){
     if($('tipo').value!=='receita') return 0;
-    var r=ReceituarioNumerica.alternar(folhaSemData(),memoriaPosologia);
+    var antesT245=folhaSemData();
+    var r=ReceituarioNumerica.alternar(antesT245,memoriaPosologia);
     if(!r.convertidas){ if(!auto) msg('Nenhuma posologia para converter.'); rotuloPosologia(); return 0; }
-    preencher(r.linhas);
+    preenchendoPosologiaT245=true;
+    try{ preencher(ajustarSubcutaneoPA(antesT245,r)); } finally { preenchendoPosologiaT245=false; }
     rotuloPosologia();
     var ps=ed.querySelectorAll('p'),ult=null,i;
     for(i=ps.length-1;i>=0;i--){ if(textoPara(ps[i])!==''){ult=ps[i];break;} }
@@ -1193,6 +1243,7 @@ var LOGIN_CFG=@@LOGIN@@;
 
   /* ---------- t94: checklist de exames (imprimir/baixar selecionados) ---------- */
   var selecionados = {};
+  var gruposAbertosPA = {}; // t248: estado aberto/fechado dos diagnósticos do PA (todos recolhidos por padrão)
   function abaChecklist(){ return abaAtual==='exames'||abaAtual==='prescricoes'; }
   function tiposExames(){ return R.tiposDaAba(abaChecklist()?abaAtual:'exames'); }
   function montarChecklist(){
@@ -1210,7 +1261,19 @@ var LOGIN_CFG=@@LOGIN@@;
       gruposChk.forEach(function(g){
         var ms=g.modelos.map(function(id){return R.tipo(id);}).filter(function(tp){ return !filtro || (tp.nome+' '+g.nome).toUpperCase().indexOf(filtro)>=0; });
         if(!ms.length) return;
-        if(g.nome){ var h=document.createElement('div'); h.className='grupo-diag'; h.textContent=g.nome; h.dataset.grupo=g.nome; box.appendChild(h); }
+        if(g.nome){ // t248: grupo retrátil; abre/fecha ao clicar no nome da doença
+          var chave=abaAtual+'|'+g.nome, aberto=filtro ? true : !!gruposAbertosPA[chave];
+          var h=document.createElement('button'); h.type='button'; h.className='grupo-diag'; h.dataset.grupo=g.nome;
+          var rot=document.createElement('span'); rot.textContent=g.nome; h.appendChild(rot);
+          var seta=document.createElement('span'); seta.className='seta-grupo'; seta.setAttribute('aria-hidden','true'); h.appendChild(seta);
+          var itens=document.createElement('div'); itens.className='grupo-itens'; itens.id='grupo-itens-'+abaAtual+'-'+box.querySelectorAll('button.grupo-diag').length;
+          h.setAttribute('aria-expanded',aberto?'true':'false'); h.setAttribute('aria-controls',itens.id); itens.hidden=!aberto;
+          h.addEventListener('click',function(){ var v=h.getAttribute('aria-expanded')!=='true'; h.setAttribute('aria-expanded',v?'true':'false'); itens.hidden=!v; gruposAbertosPA[chave]=v; });
+          box.appendChild(h);
+          ms.forEach(function(tp){ ordemChk.push(tp); itemCheck(tp, itens); });
+          box.appendChild(itens);
+          return;
+        }
         ms.forEach(function(tp){ ordemChk.push(tp); itemCheck(tp); });
       });
       atualizarTodos();
@@ -1219,8 +1282,8 @@ var LOGIN_CFG=@@LOGIN@@;
     ordemChk.forEach(function(tp){ itemCheck(tp); });
     atualizarTodos();
   }
-  function itemCheck(tp){
-    var box=$('lista-check');
+  function itemCheck(tp, destino){
+    var box=$('lista-check'), alvo=destino||box;
       var lb=document.createElement('label');
       var cb=document.createElement('input'); cb.type='checkbox'; cb.value=tp.id; cb.checked=!!selecionados[tp.id];
       cb.addEventListener('change',function(){ selecionados[tp.id]=cb.checked; [].forEach.call(box.querySelectorAll('input[type=checkbox]'),function(x){ if(x.value===tp.id) x.checked=cb.checked; }); if(cb.checked) marcarRecente(tp.id); atualizarTodos(); aoMudarChecklist(); }); // t232: modelo repetido em mais de um grupo
@@ -1236,7 +1299,7 @@ var LOGIN_CFG=@@LOGIN@@;
         window.scrollTo({top:0,behavior:'smooth'});
       });
       lb.appendChild(cb); lb.appendChild(sp);
-      box.appendChild(lb);
+      alvo.appendChild(lb);
   }
   function atualizarTodos(){
     var ids=tiposExames().map(function(x){return x.id;});

@@ -248,7 +248,6 @@
   // (assets-pa/medicacoes-mais-usadas.docx). Só formatação normalizada: sem caracteres invisíveis, linhas coladas separadas,
   // marcador '-ITEM' sem espaço. Conteúdo clínico fiel. Aparecem só no Pronto Atendimento (soLocal).
   var MODELOS_PA = [
-    { id: "pa-soro-nasal", nome: "Soro fisiológico nasal", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
     { id: "pa-amoxclav875-soro", nome: "Amoxicilina + clavulanato 875 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "", "-AMOXICILINA+CLAVULANATO 875+125 MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS"] },
     { id: "pa-amox875-soro", nome: "Amoxicilina 875 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AMOXICILINA 875 MG", "TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
     { id: "pa-azitro-soro", nome: "Azitromicina 500 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AZITROMICINA 500 MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
@@ -258,10 +257,8 @@
     { id: "pa-soro-prednisona-altiva", nome: "Soro nasal + Prednisona + Altiva", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "", "-PREDNISONA 20 MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS", "", "-ALTIVA 180 MG", "TOMAR 01 COMPRIMIDO À NOITE POR 5 DIAS"] },
     { id: "pa-moxi-soro", nome: "Moxifloxacino 400 + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-MOXIFLOXACINO 400MG", "TOMAR 01 COMPRIMIDO AO DIA POR 7 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
     { id: "pa-bilastina-prednisona-soro", nome: "Bilastina + Prednisona + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "1) BILASTINA 20 MG", "", "TOMAR 01 COMPRIMIDO CEDO EM JEJUM POR 5 DIAS", "", "2) PREDNISONA 20 MG", "", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE"] },
-    { id: "pa-soro-ambroxol-prednisona", nome: "Soro nasal + Ambroxol + Prednisona", aba: 'prescricoes', semData: true, corpo: ["USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA CONFORME NECESSIDADE", "", "USO ORAL:", "-AMBROXOL 30MG/5ML", "TOMAR 5 ML DE 8/8H POR 5 DIAS", "", "-PREDNISONA 20MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 3 DIAS"] },
     { id: "pa-prednisona-desloratadina", nome: "Prednisona + Desloratadina", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-PREDNISONA 20 MG", "TOMAR 01 COMPRIMIDO PELA MANHÃ POR 5 DIAS", "", "-DESLORATADINA 5 MG", "TOMAR 01 COMPRIMIDO À NOITE POR 5 DIAS"] },
     { id: "pa-azitro-koide", nome: "Azitromicina + Kóide D", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-AZITROMICINA 500 MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "-KÓIDE D", "TOMAR 10 ML DE 8/8H POR 5 DIAS"] },
-    { id: "pa-amox500-ibuprofeno-soro", nome: "Amoxicilina 500 + Ibuprofeno + soro nasal", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "1) AMOXICILINA 500 MG", "", "TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS", "", "2) IBUPROFENO 600 MG", "", "TOMAR 01 COMPRIMIDO DE 8/8H POR 5 DIAS", "", "USO NASAL:", "", "-SORO FISIOLÓGICO 0,9% NASAL", "APLICAR 2 JATOS EM CADA NARINA PELO MENOS 4 VEZES AO DIA"] },
     { id: "pa-meloxicam-miosan", nome: "Meloxicam + Miosan", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "", "-MELOXICAM 15 MG", "TOMAR 01 COMPRIMIDO AO DIA POR 5 DIAS", "", "-MIOSAN 5 MG", "TOMAR 01 COMPRIMIDO À NOITE POR 5 DIAS"] },
     { id: "pa-traturil1-pyridium", nome: "Traturil 01 dose + Pyridium", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "TRATURIL ---------------------- 01 DOSE", "DISSOLVER 1 SACHÊ EM MEIO COPO DE ÁGUA E TOMAR EM DOSE ÚNICA, À NOITE", "", "PYRIDIUM 200MG", "TOMAR 01 COMPRIMIDO DE 8/8H APÓS REFEIÇÕES, SE DOR"] },
     { id: "pa-traturil2", nome: "Traturil 02 doses", aba: 'prescricoes', semData: true, corpo: ["USO ORAL:", "TRATURIL ---------------------- 02 DOSES", "DISSOLVER 1 SACHÊ EM MEIO COPO DE ÁGUA E TOMAR EM À NOITE, POR 2 NOITES"] },
@@ -328,6 +325,8 @@
     { nome: 'ANEMIA', modelos: ['noripurum'] },
     { nome: 'INTOLERÂNCIA À LACTOSE', modelos: ['pa-ex-anti-ttg'] }
   ];
+  // t245: retirados do PA, a pedido do Marcell, os 3 modelos que ficaram sem diagnóstico (soro nasal sozinho,
+  // soro nasal + Ambroxol + Prednisona, Amoxicilina 500 + Ibuprofeno + soro nasal).
   // Os modelos do PA ficam fora de TIPOS (lista geral inalterada) e entram só nas abas do Pronto Atendimento.
   var TIPOS_PA = MODELOS_PA.map(function (m) {
     return { id: m.id, nome: m.nome, cab: '', fixo: '', hd: false, hdPadrao: '', semData: !!m.semData, semNome: !!m.semNome, soLocal: 'pronto-atendimento', abaPA: m.aba, corpo: m.corpo.slice() };
@@ -347,6 +346,9 @@
     // Modelos do PA sem diagnóstico não aparecem nas Prescrições padrão (parte 3).
     var resto = vis.filter(function (m) { return !usados[m] && !(abaId === 'prescricoes' && tipoPA(m)); });
     if (resto.length) out.push({ nome: '', modelos: resto });
+    // t248: diagnósticos em ordem alfabética (pt-BR, sem diferenciar acentos); os modelos de cada um mantêm a ordem.
+    // Modelos fora de diagnóstico (nome vazio) continuam no fim.
+    out.sort(function (a, b) { if (!a.nome) return 1; if (!b.nome) return -1; return a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }); });
     return out;
   }
 
