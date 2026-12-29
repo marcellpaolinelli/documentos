@@ -10,7 +10,7 @@
 const http=require('http'),{spawn,execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const LOGIN=require('./login-t147.js');
 const SITE_DIR=path.join(__dirname,'..');
-const PREV=path.join(SITE_DIR,'previas','t248-pa-acordeao'); // t248 (sobre a t245)
+const PREV=path.join(SITE_DIR,'previas','t251-pa-exames-cardio'); // t251 (sobre a t248)
   fs.mkdirSync(PREV,{recursive:true});
 const BASE=process.argv[2]||null;
 const PORT=+(process.env.T232_CDP||9732), SP=+(process.env.T232_HTTP||9132);
@@ -31,7 +31,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
   const endCong=sha(fs.readFileSync(path.join(SITE_DIR,'..','assets','endereco.jpg')));
   if(!BASE){
     const sw=fs.readFileSync(path.join(PREV,'sw.js'),'utf8');
-    ok(/CACHE = 'documentos-v28'/.test(sw),'prévia: sw.js com cache documentos-v28');
+    ok(/CACHE = 'documentos-v29'/.test(sw),'prévia: sw.js com cache documentos-v29');
   }
   if(!BASE) await new Promise(r=>srv.listen(SP,'127.0.0.1',r));
   const URL0=BASE||('http://127.0.0.1:'+SP+'/documentos/');
@@ -153,7 +153,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
       const idsPA=await E('Receituario.MODELOS_PA.map(m=>m.id)');
       if(pa){
         ok(!chk.some(n=>/Vitamina/.test(n)) && chk.includes('Noripurum'),'PA Prescrições padrão: sem vitaminas, com Noripurum');
-        ok(new Set(opts).size===41,'PA Prescrições padrão: 41 modelos (Noripurum + modelos do PA com diagnóstico) ('+new Set(opts).size+' tipos únicos)');
+        ok(new Set(opts).size===39,'PA Prescrições padrão: 39 modelos (Noripurum + modelos do PA; Altiva e Bio GG separado removidos, GECA Bio GG criado) ('+new Set(opts).size+' tipos únicos)');
         const grupos=await E('[...document.querySelectorAll("#lista-check .grupo-diag")].map(g=>g.textContent)');
         const esperado=['ALERGIA','AMIGDALITE','ANEMIA','CEFALEIA','CELULITE','CÓLICA NEFRÉTICA','COLITE','CONJUNTIVITE BACTERIANA / VIRAL / ALÉRGICA','COVID / INFLUENZA','CRISE HEMORROIDÁRIA','DENGUE','DOR OSTEOMUSCULAR','DPOC / ASMA','ESCABIOSE','GASTRITE / DRGE','GECA','HERPES ZÓSTER','ITU','IVAS','OTITE','SINUSITE']; // t248: ordem alfabética
         ok(JSON.stringify(grupos)===JSON.stringify(esperado),'PA Prescrições padrão agrupadas por diagnóstico em ordem alfabética (sem OUTROS) ('+grupos.length+' grupos)');
@@ -190,6 +190,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
       for(const t of ['consulta-m','consulta-f']){
         await tipo(t);
         const a=await editor();
+        if(pa) continue; // t251: consultas saíram dos Atendimentos do PA (conferido no bloco t251)
         if(pa) ok(!/ATIVIDADE FÍSICA/.test(a) && !/HISTÓRIA FAMILIAR/.test(a) && /(^|\n)ALERGIAS:/.test(a) && /MEDICAMENTOS DE USO CONTÍNUO:/.test(a),'PA '+t+': sem ATIVIDADE FÍSICA / HISTÓRIA FAMILIAR, com ALERGIAS:');
         else ok(/ATIVIDADE FÍSICA/.test(a) && /HISTÓRIA FAMILIAR/.test(a) && !/(^|\n)ALERGIAS:/.test(a),loc+' '+t+': modelo inalterado (ATIVIDADE FÍSICA, HISTÓRIA FAMILIAR, sem ALERGIAS)');
       }
@@ -233,7 +234,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
       const fonte=fs.readFileSync(path.join(PREV,'index.html'),'utf8')+fs.readFileSync(path.join(SITE_DIR,'src','core.js'),'utf8');
       ok(!ids.some(i=>fonte.includes('"'+i+'"')) && !/nome: "Soro fisiológico nasal"|nome: "Soro nasal \+ Ambroxol \+ Prednisona"|nome: "Amoxicilina 500 \+ Ibuprofeno \+ soro nasal"/.test(fonte),'PA: os 3 modelos não existem no código (src/core.js e index.html da prévia)');
       const grupos=await E('Receituario.GRUPOS_DIAGNOSTICOS_PA.map(g=>g.nome)');
-      ok(grupos.length===22,'PA: 22 diagnósticos mantidos ('+grupos.length+')');
+      ok(grupos.length===23,'PA: 22 diagnósticos + grupo EXAMES CARDIOLOGIA ('+grupos.length+' grupos)');
       const col=await E('Receituario.gruposDaAba("prescricoes").filter(g=>g.nome==="CÓLICA NEFRÉTICA")[0].modelos');
       ok(col[0]==='pa-terapia-expulsiva','PA: Terapia expulsiva continua primeiro em Cólica nefrética');
     }
@@ -241,7 +242,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
     {
       await trocar('pronto-atendimento');
       const endPA=sha(fs.readFileSync(path.join(SITE_DIR,'..','assets','locais','pronto-atendimento','endereco.png')));
-      const abasTipos=[['receituarios','receita'],['prescricoes','noripurum'],['exames','pa-ex-hemograma-ns1'],['atendimentos','consulta-m'],['atendimentos','pa-atend-portaria'],['encaminhamentos',null]];
+      const abasTipos=[['receituarios','receita'],['prescricoes','noripurum'],['exames','pa-ex-hemograma-ns1'],['atendimentos','pa-portaria'],['atendimentos','pa-atend-portaria'],['encaminhamentos',null]];
       for(const [ab,tp] of abasTipos){
         await aba(ab); if(tp) await tipo(tp); await sleep(200);
         const pag=await E('(document.getElementById("page")||document.body).innerText + "\\n" + [...document.querySelectorAll("#pilha")].map(x=>x.innerText).join("\\n")');
@@ -339,6 +340,175 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
     ok(!st.ck,'sem cookies');
     ok(erros.length===0,'0 erros de JS'+(erros.length?': '+erros.join(' || '):''));
 
+
+    // ===== t251: Exames Cardiologia, Intolerância alimentar, ordem das abas, Dengue, sem risco cirúrgico (só PA) =====
+    {
+      await trocar('congonhal');
+      await trocar('pronto-atendimento');
+      const ordemAbas=()=>E('[...document.querySelectorAll("#abas button")].filter(b=>!b.hidden&&getComputedStyle(b).display!=="none").map(b=>b.textContent.trim())');
+      const abaSel=()=>E('(document.querySelector("#abas button[aria-selected=true]")||{}).textContent||""');
+      let oa=await ordemAbas();
+      ok(JSON.stringify(oa)===JSON.stringify(['Prescrições padrão','Exames','Atendimentos','Receituários','Encaminhamentos']),'PA: barra lateral na ordem Prescrições padrão, Exames, Atendimentos, Receituários, Encaminhamentos ('+oa.join(', ')+')');
+      for(const loc of ['congonhal','integra','imesp','mais-saude']){
+        await trocar(loc); oa=await ordemAbas();
+        const esp=loc==='imesp'||loc==='mais-saude'?['Conversão','Exames','Atendimentos','Receituários','Prescrições padrão','Encaminhamentos','Escore Prevent']:['Exames','Atendimentos','Receituários','Prescrições padrão','Encaminhamentos','Escore Prevent'];
+        ok(JSON.stringify(oa)===JSON.stringify(esp),loc+': ordem das abas inalterada ('+oa.join(', ')+')');
+      }
+      // --- Exames do PA
+      await trocar('pronto-atendimento'); await aba('exames'); await sleep(200);
+      const gruposEx=await E('[...document.querySelectorAll("#lista-check button.grupo-diag")].map(b=>b.dataset.grupo)');
+      const espEx=['COVID / INFLUENZA','DENGUE','EXAMES CARDIOLOGIA','GASTRITE / DRGE','INTOLERÂNCIA ALIMENTAR'];
+      ok(JSON.stringify(gruposEx)===JSON.stringify(espEx),'PA Exames: grupos em ordem alfabética com EXAMES CARDIOLOGIA e INTOLERÂNCIA ALIMENTAR ('+gruposEx.join(', ')+')');
+      ok(!(await E('document.body.innerText')).includes('INTOLERÂNCIA À LACTOSE') && !(await E('[...document.querySelectorAll("#tipo optgroup")].map(o=>o.label)')).includes('INTOLERÂNCIA À LACTOSE'),'PA: "INTOLERÂNCIA À LACTOSE" não aparece mais');
+      const soltos=await E('[...document.querySelectorAll("#lista-check > label span")].map(s=>s.textContent.trim())');
+      const cardio=['Ecocardiograma transtorácico','USG Doppler de carótidas e vertebrais','MAPA','Holter 24h','USG de abdome total','Teste ergométrico','Polissonografia','USG Doppler de MMII','Controle de PA'];
+      ok(!soltos.some(n=>cardio.includes(n)),'PA Exames: os 9 exames de cardiologia não ficam soltos fora do grupo ('+JSON.stringify(soltos)+')');
+      const bc='document.querySelector(\'#lista-check button.grupo-diag[data-grupo="EXAMES CARDIOLOGIA"]\')';
+      ok(await E(bc+'.getAttribute("aria-expanded")')==='false','PA Exames: EXAMES CARDIOLOGIA recolhido por padrão');
+      await E(bc+'.click()'); await sleep(200);
+      const dentro=await E('[...document.getElementById('+bc+'.getAttribute("aria-controls")).querySelectorAll("label")].filter(l=>l.offsetParent!==null).map(l=>l.textContent.trim())');
+      ok(await E(bc+'.getAttribute("aria-expanded")')==='true' && JSON.stringify(dentro)===JSON.stringify(cardio),'PA Exames: clicar em EXAMES CARDIOLOGIA abre os 9 exames na ordem pedida ('+dentro.join(', ')+')');
+      await E('[...document.getElementById('+bc+'.getAttribute("aria-controls")).querySelectorAll("label")].find(l=>l.textContent.trim()==="MAPA").querySelector("span").click()'); await sleep(400);
+      const mapa=(await linhasEditor()).join('\n');
+      ok(await E('document.getElementById("tipo").value')==='mapa' && /MAPA/.test(mapa) && /HD: HAS/.test(mapa),'PA: MAPA dentro do grupo gera o mesmo texto (HD: HAS)');
+      await aba('exames');
+      const bl='document.querySelector(\'#lista-check button.grupo-diag[data-grupo="INTOLERÂNCIA ALIMENTAR"]\')';
+      await E(bl+'.click()'); await sleep(200);
+      const dentroL=await E('[...document.getElementById('+bl+'.getAttribute("aria-controls")).querySelectorAll("label span")].map(s=>s.textContent.trim())');
+      ok(dentroL.length===1 && /Anti-TTG/.test(dentroL[0]),'PA Exames: INTOLERÂNCIA ALIMENTAR mantém o modelo ('+dentroL.join(', ')+')');
+      await aba('prescricoes');
+      ok(!(await E('document.body.innerText')).includes('INTOLERÂNCIA À LACTOSE'),'PA Prescrições padrão: sem "INTOLERÂNCIA À LACTOSE"');
+      // --- Atendimentos do PA
+      await aba('atendimentos'); await sleep(200);
+      const oats=await E('[...document.querySelectorAll("#tipo option")].map(o=>o.textContent.trim())');
+      ok(oats.includes('Dengue') && !oats.includes('Atendimento portaria'),'PA Atendimentos: "Atendimento portaria" agora se chama "Dengue" ('+oats.join(', ')+')');
+      ok(JSON.stringify(oats)===JSON.stringify(['Portaria','Texto livre','Dengue']),'PA Atendimentos: ordem Portaria, Texto livre, Dengue; sem Consulta (masculino)/(feminino) ('+oats.join(', ')+')');
+      await trocar('congonhal'); await aba('exames'); await trocar('pronto-atendimento'); await aba('atendimentos'); await sleep(250);
+      ok(await E('document.getElementById("tipo").value')==='pa-portaria','PA: abrir a aba Atendimentos abre "Portaria" por padrão ('+await E('document.getElementById("tipo").value')+')');
+      const lp=(await linhasEditor()).map(l=>l.replace(/\u00a0/g,' '));
+      const espP=['HISTÓRIA ATUAL:','','ANTECEDENTES PESSOAIS:','','ALERGIAS:','','MEDICAMENTOS DE USO CONTÍNUO:','','EXAME FÍSICO:','BEG, CHAA','AR: MVF, SEM RA','ACV: RCR, 2T, SEM SOPROS','EXT: SEM EDEMAS, PANTURRILHAS LIVRES','','HIPÓTESE DIAGNÓSTICA:','','CONDUTA:'];
+      const lp2=lp.slice(); while(lp2.length && lp2[lp2.length-1]==='') lp2.pop();
+      ok(JSON.stringify(lp2)===JSON.stringify(espP),'PA: "Portaria" com o texto exato de portaria.txt, sem NOME: (como os outros atendimentos do PA) ('+JSON.stringify(lp2)+')');
+      await trocar('congonhal'); await aba('atendimentos'); await tipo('risco-cirurgico-m'); await trocar('pronto-atendimento'); await aba('atendimentos'); await sleep(250);
+      ok(!/^risco-cirurgico/.test(await E('document.getElementById("tipo").value')) && !/RISCO CIR/i.test(await editor()),'PA: vindo de um risco cirúrgico cai num atendimento do PA ('+await E('document.getElementById("tipo").value')+')');
+      await aba('atendimentos');
+      ok(!oats.some(n=>/Risco cirúrgico/.test(n)),'PA Atendimentos: sem Risco cirúrgico feminino/masculino');
+      await tipo('pa-atend-portaria');
+      ok(/ATENDIMENTO PORTARIA:/.test(await editor()),'PA: modelo Dengue mantém o texto ("ATENDIMENTO PORTARIA:")');
+      for(const loc of ['congonhal','integra','imesp','mais-saude']){
+        await trocar(loc); await aba('atendimentos'); await sleep(200);
+        const o=await E('[...document.querySelectorAll("#tipo option")].map(o=>o.textContent.trim())');
+        ok(o.includes('Risco cirúrgico (feminino)') && o.includes('Risco cirúrgico (masculino)') && !o.includes('Dengue'),loc+' Atendimentos: riscos cirúrgicos continuam, sem Dengue ('+o.join(', ')+')');
+        await aba('exames'); await sleep(200);
+        ok(await E('document.querySelectorAll("#lista-check button.grupo-diag").length')===0 && (await E('[...document.querySelectorAll("#lista-check label span")].map(s=>s.textContent.trim())')).includes('MAPA'),loc+' Exames: exames continuam soltos, sem grupos');
+      }
+      // --- entrar no PA sem aba escolhida abre Prescrições padrão; com aba escolhida mantém
+      await ev('Page.navigate',{url:URL0}); await sleep(1200);
+      await LOGIN.entrar(E); await sleep(500);
+      if(await E('Receituario.getLocal()')!=='pronto-atendimento') await trocar('pronto-atendimento');
+      await sleep(300);
+      ok(await E('Receituario.getLocal()')==='pronto-atendimento' && (await abaSel()).trim()==='Prescrições padrão','PA: entrar sem aba escolhida abre em Prescrições padrão ('+(await abaSel()).trim()+')');
+      oa=await ordemAbas();
+      ok(oa[0]==='Prescrições padrão','PA: barra lateral começa por Prescrições padrão ao entrar ('+oa.join(', ')+')');
+      await aba('receituarios'); await trocar('congonhal'); await trocar('pronto-atendimento');
+      ok((await abaSel()).trim()==='Receituários','PA: com aba escolhida (Receituários), entrar no PA mantém a aba ('+(await abaSel()).trim()+')');
+    }
+
+
+    // ===== t251b: receita única, marcadores, Altiva removida, GECA, Cefuroxima, acordeão exclusivo =====
+    {
+      await trocar('pronto-atendimento'); await aba('prescricoes'); await sleep(200);
+      const abrirG=async g=>{ await E('document.querySelector(\'#lista-check button.grupo-diag[data-grupo="'+g+'"]\').click()'); await sleep(200); };
+      const marcarG=async(g,n)=>{ await E('[...document.getElementById(document.querySelector(\'#lista-check button.grupo-diag[data-grupo="'+g+'"]\').getAttribute("aria-controls")).querySelectorAll("label")].find(l=>l.textContent.trim()==='+JSON.stringify(n)+').querySelector("input").click()'); await sleep(450); };
+      const gruposE=()=>E('[...document.querySelectorAll("#lista-check button.grupo-diag")].map(b=>({n:b.dataset.grupo,exp:b.getAttribute("aria-expanded"),c:(b.querySelector(".grupo-cont")||{}).textContent||""}))');
+      const pilhas=()=>E('[...document.querySelectorAll("#pilha .editor-pilha")].map(e=>[...e.querySelectorAll("p")].map(p=>p.textContent.replace(/\\u00a0/g," ")))');
+      const nomesLista=await E('[...document.querySelectorAll("#lista-check label span")].map(s=>s.textContent.trim())');
+      ok(!nomesLista.some(n=>/Altiva/i.test(n)) && !nomesLista.includes('Bio GG') && !(await E('Receituario.MODELOS_PA.some(m=>/altiva/i.test(m.id)||m.id==="pa-biogg")')),'PA Prescrições padrão: modelos com Altiva e o "Bio GG" separado removidos');
+      await abrirG('ALERGIA');
+      const alergia=await E('[...document.querySelectorAll("#lista-check .grupo-itens label span")].filter(s=>s.offsetParent).map(s=>s.textContent.trim())');
+      ok(alergia.some(n=>/Bilastina/.test(n)) && !alergia.some(n=>/Altiva/i.test(n)),'PA Alergia: Bilastina + Prednisona + soro continua, sem Altiva ('+alergia.join(', ')+')');
+      await abrirG('GECA');
+      const geca=await E('[...document.querySelectorAll("#lista-check .grupo-itens label span")].filter(s=>s.offsetParent).map(s=>s.textContent.trim())');
+      ok(JSON.stringify(geca)===JSON.stringify(['GECA Floratil','GECA Bio GG','Fly + Floratil + Buscopan','Ciprofloxacino + Metronidazol']),'PA GECA: ordem GECA Floratil, GECA Bio GG e os demais ('+geca.join(', ')+')');
+      const gtxt=await E('JSON.stringify({f:Receituario.estrutura("pa-geca"),b:Receituario.estrutura("pa-geca-biogg")})').then(JSON.parse);
+      const espB=gtxt.f.map((l,i)=>l==='-FLORATIL 200 MG'?'-BIO GG CÁPSULA':(gtxt.f[i-1]==='-FLORATIL 200 MG'?'TOMAR 01 CÁPSULA AO DIA POR 3 DIAS':l));
+      ok(JSON.stringify(gtxt.b)===JSON.stringify(espB) && gtxt.b.includes('-BIO GG CÁPSULA'),'PA: GECA Bio GG = GECA Floratil trocando só o Floratil por Bio GG');
+      await abrirG('ITU');
+      const itu=await E('[...document.querySelectorAll("#lista-check .grupo-itens label span")].filter(s=>s.offsetParent).map(s=>s.textContent.trim())');
+      ok(itu[0]==='Cefuroxima' && !itu.includes('ITU'),'PA ITU: modelo "ITU" agora se chama "Cefuroxima" ('+itu.join(', ')+')');
+      await tipo('pa-itu');
+      const cef=(await linhasEditor()).filter(l=>l.trim());
+      ok(!cef.some(l=>l.trim()==='ITU:') && cef.includes('-CEFUROXIMA 250 MG'),'PA: Cefuroxima sem a linha "ITU:" ('+JSON.stringify(cef)+')');
+      // marcadores
+      const todos=await E('Receituario.MODELOS_PA.filter(m=>m.aba!=="atendimentos").reduce((a,m)=>a.concat(m.corpo),[])');
+      ok(!todos.some(l=>/^\s*\d+\s*\)/.test(l)) && !todos.some(l=>/^-\s/.test(l)),'PA: nenhum modelo com numeração "1)" ou "- " com espaço');
+      await aba('prescricoes'); await tipo('pa-cipro-metronidazol');
+      const cip=(await linhasEditor());
+      ok(cip.includes('-CIPROFLOXACINO 500MG') && cip.includes('-METRONIDAZOL 400MG'),'PA: Ciprofloxacino + Metronidazol com marcador "-" ('+JSON.stringify(cip.filter(l=>/CIPRO|METRO/.test(l)))+')');
+      // receita única: exemplo Colite
+      await aba('exames'); await aba('prescricoes'); await sleep(200);
+      await E('document.querySelectorAll("#lista-check input[type=checkbox]:checked").forEach(c=>c.click())'); await sleep(300);
+      await abrirG('COLITE');
+      await marcarG('COLITE','Ciprofloxacino + Metronidazol');
+      await marcarG('COLITE','Fly + Floratil + Buscopan');
+      let ps=await pilhas();
+      const espU=['NOME:','','USO ORAL:','-CIPROFLOXACINO 500MG','TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS','','-METRONIDAZOL 400MG','TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS','','-FLY 250 MG','TOMAR 01 CÁPSULA DE 12/12H POR 5 DIAS','','-FLORATIL 200MG','TOMAR 01 COMPRIMIDO DE 12/12H POR 3 DIAS','','-BUSCOPAN COMPOSTO','TOMAR 01 COMPRIMIDO DE 8/8H SE DOR'];
+      const norm=a=>{a=a.slice(); while(a.length&&a[a.length-1]==='')a.pop(); if(a[0]!==undefined) a[0]=a[0].trim(); return a;};
+      ok(ps.length===1 && JSON.stringify(norm(ps[0]))===JSON.stringify(espU),'PA receita única: Colite com 2 modelos numa única folha ('+ps.length+' folha(s)) '+JSON.stringify(ps[0]));
+      await E('(function(){window.__clip=null; if(!window.__clipHook){window.__clipHook=1; var w=navigator.clipboard&&navigator.clipboard.write; if(w) navigator.clipboard.write=function(items){ var it=items[0]; return it.getType("text/plain").then(function(b){return b.text();}).then(function(t){window.__clip=t;}); }; var wt=navigator.clipboard&&navigator.clipboard.writeText; if(wt) navigator.clipboard.writeText=function(t){window.__clip=t; return Promise.resolve();};}})()');
+      await E('document.getElementById("bcopy").click()'); await sleep(700);
+      let clip=await E('window.__clip||""'); if(!clip) clip=await E('navigator.clipboard.readText().catch(function(){return "";})');
+      ok(/CIPROFLOXACINO/.test(clip) && /METRONIDAZOL/.test(clip) && /FLY 250/.test(clip) && /BUSCOPAN/.test(clip) && (clip.match(/USO ORAL:/g)||[]).length===1,'PA receita única: Copiar traz os dois modelos com um só "USO ORAL:" ('+JSON.stringify(clip.slice(0,200))+')');
+      const dx=await docxMidia();
+      ok(dx && /CIPROFLOXACINO/.test(dx.txt) && /FLY 250/.test(dx.txt) && /BUSCOPAN/.test(dx.txt) && (dx.txt.match(/USO ORAL:/g)||[]).length===1 && (dx.doc.match(/<w:sectPr/g)||[]).length<=1,'PA receita única: Word traz os dois modelos numa folha');
+      await ev('Emulation.setEmulatedMedia',{media:'print'}); await E('window.dispatchEvent(new Event("beforeprint"))'); await sleep(200);
+      const imp=await E('[...document.querySelectorAll("#pilha .editor-pilha")].filter(e=>e.offsetParent!==null || true).map(e=>e.innerText).join("\\n")');
+      const npg=await E('[...document.querySelectorAll("#pilha .page")].filter(p=>getComputedStyle(p).display!=="none").length');
+      await ev('Emulation.setEmulatedMedia',{media:''});
+      ok(/CIPROFLOXACINO/.test(imp) && /FLY 250/.test(imp) && npg===1,'PA receita única: impressão com uma folha contendo os dois modelos ('+npg+')');
+      // acordeão exclusivo + contador
+      let ge=await gruposE();
+      ok(ge.filter(g=>g.exp==='true').length===1 && ge.find(g=>g.n==='COLITE').exp==='true','PA: só Colite aberto');
+      await abrirG('GECA');
+      ge=await gruposE();
+      ok(ge.filter(g=>g.exp==='true').length===1 && ge.find(g=>g.n==='GECA').exp==='true' && ge.find(g=>g.n==='COLITE').c===' (2)','PA acordeão exclusivo: abrir GECA fecha Colite, e Colite fechado mostra " (2)" ('+JSON.stringify(ge.filter(g=>g.c||g.exp==='true'))+')');
+      ps=await pilhas();
+      ok(ps.length===1 && /CIPROFLOXACINO/.test(ps[0].join('\n')) && /FLY 250/.test(ps[0].join('\n')),'PA: fechar o grupo não desmarca; receita única continua com os 2 modelos');
+      ok(ge.find(g=>g.n==='GECA').c==='','PA: grupo aberto não mostra contador');
+      await abrirG('GECA');
+      ge=await gruposE();
+      ok(ge.every(g=>g.exp==='false') && ge.find(g=>g.n==='GECA').c===' (2)','PA: clicar no grupo aberto fecha ele ('+ge.find(g=>g.n==='GECA').c+')');
+      // duas vias
+      await abrirG('SINUSITE');
+      await marcarG('SINUSITE','Amoxicilina + clavulanato 875 + soro nasal').catch(()=>{});
+      const sin=await E('[...document.querySelectorAll("#lista-check .grupo-itens label span")].filter(s=>s.offsetParent).map(s=>s.textContent.trim())');
+      console.log('  (Sinusite: '+sin.join(', ')+')');
+      for(const g of ['COLITE','GECA']){ await abrirG(g); await E(`(function(){var v=new Set(); document.querySelectorAll('#lista-check input[type=checkbox]:checked').forEach(c=>{ if(!v.has(c.value)){ v.add(c.value); c.click(); } });})()`); await sleep(300); }
+      await abrirG('SINUSITE');
+      const primeiro=sin.find(n=>/875/.test(n));
+      await marcarG('SINUSITE',primeiro);
+      await abrirG('IVAS');
+      const ivas=await E('[...document.querySelectorAll("#lista-check .grupo-itens label span")].filter(s=>s.offsetParent).map(s=>s.textContent.trim())');
+      console.log('  (IVAS: '+ivas.join(', ')+')');
+      const koide=ivas.find(n=>/K.ide/i.test(n) && /Lisador/i.test(n));
+      await marcarG('IVAS',koide);
+      ps=await pilhas();
+      const txt=ps.map(p=>p.join('\n')).join('\n');
+      ok(ps.length===1 && (txt.match(/USO NASAL:/g)||[]).length===1 && (txt.match(/USO ORAL:/g)||[]).length===1 && (txt.match(/SORO FISIOL/g)||[]).length===1 && /AMOXICILINA\+CLAVULANATO 875/.test(txt) && /KÓIDE D/.test(txt) && /LISADOR/.test(txt) && !/FLY 250|CIPROFLOXACINO/.test(txt),'PA receita única, duas vias: um cabeçalho por via, soro nasal repetido uma vez só '+JSON.stringify(ps[0]));
+      // busca abre vários
+      await E('(function(){var b=document.getElementById("busca-modelos"); b.value="soro"; b.dispatchEvent(new Event("input",{bubbles:true}));})()'); await sleep(300);
+      ge=await gruposE();
+      ok(ge.filter(g=>g.exp==='true').length>=2,'PA busca "soro": pode abrir vários grupos ('+ge.filter(g=>g.exp==='true').length+')');
+      await E('(function(){var b=document.getElementById("busca-modelos"); b.value=""; b.dispatchEvent(new Event("input",{bubbles:true}));})()'); await sleep(300);
+      await E('document.querySelectorAll("#lista-check input[type=checkbox]:checked").forEach(c=>c.click())'); await sleep(300);
+      // exames: acordeão exclusivo
+      await aba('exames'); await sleep(200);
+      await abrirG('DENGUE'); await abrirG('EXAMES CARDIOLOGIA');
+      ge=await gruposE();
+      ok(ge.filter(g=>g.exp==='true').length===1 && ge.find(g=>g.n==='EXAMES CARDIOLOGIA').exp==='true','PA Exames: acordeão exclusivo');
+      await abrirG('EXAMES CARDIOLOGIA');
+    }
+
     // capturas da prévia (PA, P. EXEMPLO)
     await trocar('pronto-atendimento');
     await aba('receituarios'); await tipo('receita'); await E('ReceituarioUI.limpar()'); await sleep(200);
@@ -350,7 +520,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
     await tipo('pa-geca');
     await E('(function(){var p=[...document.querySelectorAll("#editor p")][0]; if(/^NOME:/.test(p.textContent)){p.textContent="NOME: P. EXEMPLO";p.dispatchEvent(new Event("input",{bubbles:true}));}})()'); await sleep(200);
     await shot('t232-pa-prescricao-geca-desktop.png');
-    await aba('atendimentos'); await tipo('consulta-f'); await E('window.scrollTo(0,0)'); await sleep(200); await shot('t232-pa-atendimento-alergias-desktop.png');
+    await aba('atendimentos'); await tipo('pa-portaria'); await E('window.scrollTo(0,0)'); await sleep(200); await shot('t232-pa-atendimento-portaria-novo-desktop.png');
     await tipo('pa-atend-portaria'); await shot('t232-pa-atendimento-portaria-desktop.png');
     await aba('exames'); await tipo('pa-ex-hemograma-ns1'); await shot('t232-pa-exames-desktop.png');
     await trocar('congonhal'); await aba('receituarios'); await tipo('receita'); await E('window.scrollTo(0,0)'); await sleep(200); await shot('t232-congonhal-inalterado-desktop.png');

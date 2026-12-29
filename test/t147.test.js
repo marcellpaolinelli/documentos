@@ -146,7 +146,7 @@ const srv=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url
   const rr=await E(`ReceituarioUI.ler().join('|')`);
   ok(/\[CIDADE A DEFINIR\], /.test(rr) && !/CONGONHAL,/.test(rr),'risco cirúrgico: cidade do local');
   // t153: pastas por local e por tela (detalhes em t153.test.js)
-  ok((await E(`document.getElementById('bpasta').dataset.telaPasta`))==='risco','pasta é a da tela atual (risco cirúrgico)');
+  ok((await E(`document.getElementById('bpasta').dataset.telaPasta`))==='prescricoes' && !(await E(`Receituario.tiposDaAba('atendimentos').some(t=>/^risco-cirurgico/.test(t.id))`)),'PA: risco cirúrgico saiu dos Atendimentos e o PA abre em Prescrições padrão (t251); pasta é a da tela atual (prescricoes)');
 
   console.log('# 5. offline (service worker)');
   console.log('  sw:',await E(`(async()=>{try{await navigator.serviceWorker.register('./sw.js',{scope:'./'})}catch(e){return 'erro registro '+e};const r=await navigator.serviceWorker.getRegistration();return r?('ativo='+!!r.active+' ctrl='+!!navigator.serviceWorker.controller):'sem registro'})()`), await E(`caches.keys()`)); await sleep(1500);console.log('  indo offline');

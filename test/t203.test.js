@@ -92,13 +92,13 @@ const up=s=>s.toUpperCase();
   console.log(BASE?' (site publicado: '+BASE+')':'');
   if(!BASE){
     const sw=fs.readFileSync(path.join(SITE_DIR,'sw.js'),'utf8');
-  ok(/CACHE\s*=\s*'documentos-v28'/.test(sw) && /CACHE_VENDOR\s*=\s*'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v28 + documentos-vendor-v1');
+  ok(/CACHE\s*=\s*'documentos-v29'/.test(sw) && /CACHE_VENDOR\s*=\s*'documentos-vendor-v1'/.test(sw),'sw.js: documentos-v29 + documentos-vendor-v1');
   ok(crypto.createHash('sha256').update(fs.readFileSync(path.join(SITE_DIR,'src/transcritor-logica.js'))).digest('hex')==='56c613ebe41a2a3cd8ee5601a209b30920c5eb507b8df1754b0f921fe2643805','transcritor-logica.js SHA intacto');
   }
   const html=BASE?await (await fetch(URL0+'index.html?t='+Date.now())).text():fs.readFileSync(path.join(SITE_DIR,'index.html'),'utf8');
   ok(!html.includes('senha-provisoria') && /"provisoria":\s*false/.test(html),'build com DOCUMENTOS_LOGIN_SENHA (provisoria:false, sem senha-provisoria)');
   ok(!/enc-exemplo|especialidade a definir|TEXTO DO ENCAMINHAMENTO A DEFINIR/.test(html+(BASE?'':fs.readFileSync(path.join(SITE_DIR,'src/core.js'),'utf8'))),'placeholder enc-exemplo removido do código e do build');
-  if(BASE){ const swp=await (await fetch(URL0+'sw.js?t='+Date.now())).text(); ok(/CACHE\s*=\s*'documentos-v28'/.test(swp) && /documentos-vendor-v1/.test(swp),'sw.js publicado: documentos-v28 + documentos-vendor-v1'); }
+  if(BASE){ const swp=await (await fetch(URL0+'sw.js?t='+Date.now())).text(); ok(/CACHE\s*=\s*'documentos-v29'/.test(swp) && /documentos-vendor-v1/.test(swp),'sw.js publicado: documentos-v29 + documentos-vendor-v1'); }
 
   await LOGIN.entrar(E);
   const armLogin=await armazenamento();

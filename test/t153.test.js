@@ -78,7 +78,8 @@ const DIRS=['CongReceitas','CongRiscos','CongExames','Antiga','ImespReceitas','I
   for(const [id,nome] of [['integra','Íntegra'],['imesp','Imesp'],['mais-saude','Mais Saúde'],['pronto-atendimento','Pronto Atendimento']]){
     await local(id);
     ok((await localAtivo())===nome,'local ativo '+nome);
-    ok((await rotulo())==='risco:Download',nome+' risco sem pasta (não herda Congonhal): '+await rotulo());
+    if(id==='pronto-atendimento') ok((await rotulo())==='prescricoes:Download',nome+' Prescrições padrão (aba inicial do PA, t251) sem pasta (não herda Congonhal; risco cirúrgico saiu do PA, t251): '+await rotulo()); // t251
+    else ok((await rotulo())==='risco:Download',nome+' risco sem pasta (não herda Congonhal): '+await rotulo());
     await tela('receituarios');
     ok((await rotulo())==='receita:Download',nome+' receita sem pasta (não herda Congonhal): '+await rotulo());
     await tela('atendimentos','risco-cirurgico-f');

@@ -187,6 +187,9 @@ html[data-local="pronto-atendimento"] .hdr .l1{left:50%;transform:translateX(-50
 .checklist button.grupo-diag:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .checklist button.grupo-diag .seta-grupo{flex-shrink:0;width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
 .checklist button.grupo-diag[aria-expanded="true"] .seta-grupo{transform:rotate(90deg)}
+/* t251: contador discreto de itens marcados no grupo fechado */
+.checklist button.grupo-diag .grupo-cont{margin-left:auto;font-weight:500;font-size:11px;color:var(--muted, #6b7280);letter-spacing:0}
+.checklist button.grupo-diag .seta-grupo{margin-left:6px}
 .checklist .grupo-itens{padding:2px 0 4px 6px}
 .checklist .grupo-itens[hidden]{display:none}
 .hdr .l2{position:absolute;left:78mm;top:12.2mm;width:68.81mm;height:15.35mm;background:var(--timbre-end,url(@@END@@)) -50.47mm -2.19mm/119.28mm 22.18mm no-repeat}
@@ -624,7 +627,7 @@ var LOGIN_CFG=@@LOGIN@@;
   R.ABAS.forEach(function(a){
     var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.aba=a.id;b.id='aba-'+a.id;
     b.innerHTML=(ICONES_ABA[a.id]||'')+'<span>'+a.nome+'</span>';
-    b.addEventListener('click',function(){irParaAba(a.id); if(window.DocumentosMenu) window.DocumentosMenu.fechar();});
+    b.addEventListener('click',function(){abaEscolhidaT251=true; irParaAba(a.id); if(window.DocumentosMenu) window.DocumentosMenu.fechar();});
     // t174: Conversão só aparece em Imesp e Mais Saúde
     if(a.id==='conversao') b.hidden=true;
     $('abas').appendChild(b);
@@ -1059,6 +1062,17 @@ var LOGIN_CFG=@@LOGIN@@;
   }
   function salvarPilha(){
     if(!pilhaIds.length) return;
+    if($('pilha').querySelector('.page[data-receita-unica]')){ // t251: a receita única não sobrescreve as folhas dos modelos
+      var pu=$('pilha').querySelector('.page[data-receita-unica] .editor-pilha');
+      var nU=R.nomeDoPaciente(lerEditor(pu, pu.parentNode.dataset.tipo, null));
+      if(nU!==null && nU!==nomeSessao && pu.parentNode.dataset.nomeAntes!==undefined && nU!==pu.parentNode.dataset.nomeAntes){
+        nomeSessao=nU;
+        Object.keys(folhas).forEach(function(id){ if(!R.tipo(id).semNome && folhas[id]&&folhas[id].length) folhas[id]=R.aplicarNome(folhas[id], nomeSessao); });
+      }
+      if(nU!==null) pu.parentNode.dataset.nomeAntes=nU;
+      receitaUnicaEditadaPA=lerEditor(pu, pu.parentNode.dataset.tipo, null);
+      return;
+    }
     // nome do paciente: se mudou numa página, vale para as outras.
     // A página alterada é a que tem um nome diferente do que estava guardado para ela (e não a primeira diferente do nome da sessão).
     var mudou=null, atual=[];
@@ -1185,8 +1199,33 @@ var LOGIN_CFG=@@LOGIN@@;
     aplicarLPaEm(e);
     return pg;
   }
+  // t251: PA, Prescrições padrão — 2+ modelos marcados viram uma única receita (ordem de marcação: primeiro marcado primeiro).
+  function receitaUnicaAtivaPA(){ return RD.getLocal()==='pronto-atendimento' && abaAtual==='prescricoes' && !!RD.receitaUnicaPA && pilhaIds.length>=2; }
+  function ordemMarcacaoPA(ids){
+    var rec=(ordemMarcacao[abaAtual]||[]).filter(function(id){ return ids.indexOf(id)!==-1; }).slice().reverse();
+    ids.forEach(function(id){ if(rec.indexOf(id)===-1) rec.push(id); });
+    return rec;
+  }
+  function paragrafosReceitaUnicaPA(){
+    var ids=ordemMarcacaoPA(pilhaIds.slice());
+    return RD.receitaUnicaPA(ids.map(function(id){ var par=(folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id); if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao); return {id:id, par:par}; }), nomeSessao);
+  }
+  var receitaUnicaEditadaPA=null;
   function renderPilha(){
     var box=$('pilha'); box.innerHTML='';
+    if(receitaUnicaAtivaPA()){
+      var base=pilhaIds[0], pg=criarPaginaPilha(base,false);
+      pg.dataset.receitaUnica='1'; pg.dataset.tipos=ordemMarcacaoPA(pilhaIds.slice()).join(',');
+      var e=pg.querySelector('.editor-pilha'), par=paragrafosReceitaUnicaPA();
+      e.innerHTML=''; par.forEach(function(l){ e.appendChild(criarParagrafo(l)); });
+      aplicarEspacosEm(e, par, base); aplicarLPaEm(e);
+      e.setAttribute('aria-label','Receita única');
+      pg.dataset.nomeAntes=R.nomeDoPaciente(par);
+      box.appendChild(pg);
+      document.body.classList.add('pilha-ativa'); pilhaVazia=false;
+      mostrarMedicamentos && mostrarMedicamentos();
+      return;
+    }
     pilhaIds.forEach(function(id){ box.appendChild(criarPaginaPilha(id,false)); });
     document.body.classList.add('pilha-ativa'); pilhaVazia=false;
     if(pilhaIds.length===1 && $('tipo').value!==pilhaIds[0]){
@@ -1265,10 +1304,16 @@ var LOGIN_CFG=@@LOGIN@@;
           var chave=abaAtual+'|'+g.nome, aberto=filtro ? true : !!gruposAbertosPA[chave];
           var h=document.createElement('button'); h.type='button'; h.className='grupo-diag'; h.dataset.grupo=g.nome;
           var rot=document.createElement('span'); rot.textContent=g.nome; h.appendChild(rot);
+          var cnt=document.createElement('span'); cnt.className='grupo-cont'; cnt.setAttribute('aria-hidden','true'); h.appendChild(cnt);
           var seta=document.createElement('span'); seta.className='seta-grupo'; seta.setAttribute('aria-hidden','true'); h.appendChild(seta);
           var itens=document.createElement('div'); itens.className='grupo-itens'; itens.id='grupo-itens-'+abaAtual+'-'+box.querySelectorAll('button.grupo-diag').length;
           h.setAttribute('aria-expanded',aberto?'true':'false'); h.setAttribute('aria-controls',itens.id); itens.hidden=!aberto;
-          h.addEventListener('click',function(){ var v=h.getAttribute('aria-expanded')!=='true'; h.setAttribute('aria-expanded',v?'true':'false'); itens.hidden=!v; gruposAbertosPA[chave]=v; });
+          h.addEventListener('click',function(){ // t251: acordeão exclusivo — abrir um fecha o que estava aberto; clicar no aberto fecha ele
+            var v=h.getAttribute('aria-expanded')!=='true';
+            [].forEach.call(box.querySelectorAll('button.grupo-diag'),function(o){ o.setAttribute('aria-expanded','false'); var oi=document.getElementById(o.getAttribute('aria-controls')); if(oi) oi.hidden=true; if(o.dataset.chave) gruposAbertosPA[o.dataset.chave]=false; });
+            h.setAttribute('aria-expanded',v?'true':'false'); itens.hidden=!v; gruposAbertosPA[chave]=v; atualizarContadoresPA();
+          });
+          h.dataset.chave=chave;
           box.appendChild(h);
           ms.forEach(function(tp){ ordemChk.push(tp); itemCheck(tp, itens); });
           box.appendChild(itens);
@@ -1281,6 +1326,14 @@ var LOGIN_CFG=@@LOGIN@@;
     }
     ordemChk.forEach(function(tp){ itemCheck(tp); });
     atualizarTodos();
+  }
+  function atualizarContadoresPA(){ // t251
+    [].forEach.call(document.querySelectorAll('#lista-check button.grupo-diag'),function(h){
+      var c=h.querySelector('.grupo-cont'); if(!c) return;
+      var it=document.getElementById(h.getAttribute('aria-controls'));
+      var n=it ? it.querySelectorAll('input[type=checkbox]:checked').length : 0;
+      c.textContent=(n && h.getAttribute('aria-expanded')!=='true') ? ' ('+n+')' : '';
+    });
   }
   function itemCheck(tp, destino){
     var box=$('lista-check'), alvo=destino||box;
@@ -1306,6 +1359,7 @@ var LOGIN_CFG=@@LOGIN@@;
     var n=ids.filter(function(id){return selecionados[id];}).length;
     $('chk-todos').checked = n===ids.length;
     $('chk-todos').indeterminate = n>0 && n<ids.length;
+    if(typeof atualizarContadoresPA==='function') atualizarContadoresPA(); // t251
   }
   if($('busca-modelos')) $('busca-modelos').addEventListener('input',function(){ montarChecklist(); }); // t232
   $('chk-todos').addEventListener('change',function(){
@@ -1733,6 +1787,8 @@ var LOGIN_CFG=@@LOGIN@@;
     if(document.body.classList.contains('pilha-ativa')){
       var ids=pilhaIds.slice();
       if(!ids.length) return [];
+      var pu=receitaUnicaAtivaPA() && $('pilha').querySelector('.page[data-receita-unica] .editor-pilha');
+      if(pu){ var pc=lerEditor(pu, pu.parentNode.dataset.tipo, null); while(pc.length&&pc[pc.length-1]==='') pc.pop(); return [{par:pc, tipo:pilhaIds[0]}]; } // t251
       return ids.map(function(id){ return {par:folhaDoExame(id),tipo:id}; });
     }
     var lp=ler();
@@ -1861,16 +1917,35 @@ var LOGIN_CFG=@@LOGIN@@;
   }
   function redesenharPilha(){
     if(!pilhaIds.length) return;
+    if($('pilha').querySelector('.page[data-receita-unica]')){ renderPilha(); return; } // t251
     [].forEach.call($('pilha').querySelectorAll('.page'),function(pg){
       if(!pg.dataset.tipo||!pg.querySelector('.editor-pilha')) return;
       pg.parentNode.replaceChild(criarPaginaPilha(pg.dataset.tipo,false),pg);
     });
+  }
+  // t251: barra lateral do PA com Prescrições padrão primeiro (Prescrições padrão, Exames, Atendimentos, Receituários,
+  // Encaminhamentos). Os outros locais voltam à ordem original. Sem aba escolhida pelo usuário, o PA abre em Prescrições padrão.
+  var abaEscolhidaT251=false, ordemAbasOriginalT251=null, localAnteriorT251=null;
+  var ORDEM_ABAS_PA_T251=['prescricoes','exames','atendimentos','receituarios','encaminhamentos'];
+  function ordenarAbasT251(){
+    var nav=$('abas'), bs=[].slice.call(nav.querySelectorAll('button'));
+    if(!ordemAbasOriginalT251 || ordemAbasOriginalT251.length!==bs.length) ordemAbasOriginalT251=bs.map(function(b){ return b; }); // recaptura quando o Escore Prevent entra na barra
+    var ordem;
+    if(RD.getLocal()==='pronto-atendimento'){
+      ordem=ORDEM_ABAS_PA_T251.map(function(id){ return nav.querySelector('button[data-aba="'+id+'"]'); }).filter(Boolean);
+      ordemAbasOriginalT251.forEach(function(b){ if(ordem.indexOf(b)<0) ordem.push(b); });
+    } else ordem=ordemAbasOriginalT251;
+    ordem.forEach(function(b){ nav.appendChild(b); });
   }
   // t232: abas e tipos conforme o local (Escore Prevent e vitaminas fora do Pronto Atendimento).
   // Se a aba/tipo ativo deixou de existir no local, cai para a primeira aba/tipo válido.
   function ajustarAbasLocalT232(){
     var bp=document.getElementById('aba-prevent'), permP=!RD.preventPermitido || RD.preventPermitido();
     if(bp) bp.hidden=!permP;
+    ordenarAbasT251(); // t251
+    var entrouPA=RD.getLocal()==='pronto-atendimento' && localAnteriorT251!=='pronto-atendimento';
+    localAnteriorT251=RD.getLocal();
+    if(entrouPA && !abaEscolhidaT251 && abaAtual!=='prescricoes' && !(window.DocumentosPrevent && window.DocumentosPrevent.ativo())) irParaAba('prescricoes');
     if(!permP && window.DocumentosPrevent && window.DocumentosPrevent.ativo()){
       window.DocumentosPrevent.sair();
       var alvo=abaAtual;
@@ -1933,6 +2008,7 @@ var LOGIN_CFG=@@LOGIN@@;
     else {
       var atual=$('tipo').value;
       if(RD.tipoOculto && RD.tipoOculto(atual)){ atual=R.tiposDaAba(abaAtual)[0].id; $('tipo').value=atual; tipoAtual=atual; }
+      if(atual && atual!==tipoAtual) tipoAtual=atual; // t251: o seletor pode ter caído noutro tipo (modelo só do PA); a folha exibida passa a ser desse tipo
       var par=(folhas[atual]&&folhas[atual].length)?folhas[atual].slice():R.estrutura(atual);
       if(!R.tipo(atual).semNome) par=R.aplicarNome(par,nomeSessao);
       preencher(par);
@@ -2252,7 +2328,7 @@ window.ReceituarioUI&&(window.ReceituarioUI.ajustarEscalaFolha=ajustarEscalaFolh
     if(alvo) [].forEach.call(abas.querySelectorAll('button'),function(x){ if(x!==b) x.setAttribute('aria-selected', x===alvo?'true':'false'); });
     if(window.ReceituarioUI&&window.ReceituarioUI.ajustarEscalaFolha) setTimeout(window.ReceituarioUI.ajustarEscalaFolha,0);
   }
-  b.addEventListener('click',entrar);
+  b.addEventListener('click',function(){ abaEscolhidaT251=true; entrar(); });
   // outras abas: sai do modo Prevent antes do tratamento normal da aba
   abas.addEventListener('click',function(e){ var x=e.target.closest('button'); if(x&&x!==b&&ativo()) sair(x); },true);
   // "Limpar" da barra limpa o Escore Prevent quando a aba está ativa
