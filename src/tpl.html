@@ -841,6 +841,7 @@ var LOGIN_CFG=@@LOGIN@@;
       if(!par.length) par=[''];
     }
     if(!modoSoftclyn() && RD.ajustarFolhaLocal) par=RD.ajustarFolhaLocal(par, tipoAtual); // t232
+    if(!modoSoftclyn() && RD.semNomePrescricaoPA) par=RD.semNomePrescricaoPA(par, tipoAtual); // t271
     (par||[]).forEach(function(l){
       ed.appendChild(criarParagrafo(l));
     });
@@ -1168,6 +1169,7 @@ var LOGIN_CFG=@@LOGIN@@;
       par=(folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
       if(modoSoftclyn()) par=R.semRotulos(par); // t178
       else if(RD.ajustarFolhaLocal) par=RD.ajustarFolhaLocal(par, id); // t232
+      if(!modoSoftclyn() && RD.semNomePrescricaoPA) par=RD.semNomePrescricaoPA(par, id); // t271
       if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
       while(par.length&&par[par.length-1]==='')par.pop();
       if(R.temData(id)){ data=$('data').textContent||R.dataHoje(); }
@@ -1414,6 +1416,7 @@ var LOGIN_CFG=@@LOGIN@@;
     salvarFolha();
     var par=(folhas[id]&&folhas[id].length)?folhas[id].slice():R.estrutura(id);
     if(!modoSoftclyn() && RD.ajustarFolhaLocal) par=RD.ajustarFolhaLocal(par, id); // t232
+    if(!modoSoftclyn() && RD.semNomePrescricaoPA) par=RD.semNomePrescricaoPA(par, id); // t271
     if(!R.tipo(id).semNome) par=R.aplicarNome(par, nomeSessao);
     while(par.length&&par[par.length-1]==='')par.pop();
     if(R.temData(id)){ par.push(''); par.push($('data').textContent||R.dataHoje()); }

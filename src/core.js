@@ -397,7 +397,8 @@
       fechar();
     });
     if (nome != null && String(nome).trim()) nomeFinal = String(nome).trim();
-    var out = ['NOME:' + (nomeFinal ? ' ' + nomeFinal : ''), ''];
+    // t271: Prescrições padrão do PA sem a linha "NOME:" (e sem a linha em branco que a seguia): a folha começa pela via.
+    var out = [];
     vias.forEach(function (v, iv) {
       if (iv) out.push('');
       out.push(v);
@@ -608,6 +609,20 @@
     return igual ? (nome ? aplicarNome(base, nome) : base) : par;
   }
   function ajustarFolhaLocal(par, tipoId, id) { return ajustarAtendimento(ajustarCabReceita(par, tipoId, id), tipoId, id); }
+  // t271: Pronto Atendimento, aba Prescrições padrão — retira a linha "NOME:" (e a linha em branco logo depois dela)
+  // do início da folha, para a folha começar direto pela via ("USO ORAL:", "USO NASAL:" ...). Só esse local e essa aba;
+  // as outras abas do PA e os outros locais ficam como estão. Folhas sem "NOME:" no início voltam iguais.
+  function semNomePrescricaoPA(par, tipoId, id) {
+    if ((id || localAtual) !== 'pronto-atendimento' || !Array.isArray(par) || !tipoId) return par;
+    var tp = tipo(tipoId); if (!tp) return par;
+    var ab = abaDoTipo(tipoId); if (!ab || ab.id !== 'prescricoes') return par;
+    var i = 0;
+    while (i < par.length && semMarcaT232(par[i]) === '') i++;
+    if (i >= par.length || !/^NOME\s*:/i.test(semMarcaT232(par[i]))) return par;
+    var out = par.slice(0, i).concat(par.slice(i + 1));
+    if (i < out.length && semMarcaT232(out[i]) === '') out.splice(i, 1);
+    return out;
+  }
   var localAtual = LOCAIS[0].id;
   function local(id) { for (var i = 0; i < LOCAIS.length; i++) if (LOCAIS[i].id === id) return LOCAIS[i]; return null; }
   function setLocal(id) { if (local(id)) localAtual = id; return localAtual; }
@@ -962,6 +977,6 @@
     return zip(arquivosDocx(documentXml(par, opts), assets, rodape, partes.data));
   }
 
-  var api = { textoEncaminhamento: textoEncaminhamento, destinatarioEncaminhamento: destinatarioEncaminhamento, LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, configLocal: configLocal, cabReceitaLocal: cabReceitaLocal, preventPermitido: preventPermitido, tipoOculto: tipoOculto, ajustarCabReceita: ajustarCabReceita, ajustarAtendimento: ajustarAtendimento, restaurarAtendimento: restaurarAtendimento, ajustarFolhaLocal: ajustarFolhaLocal, MODELOS_PA: MODELOS_PA, GRUPOS_DIAGNOSTICOS_PA: GRUPOS_DIAGNOSTICOS_PA, gruposDaAba: gruposDaAba, receitaUnicaPA: receitaUnicaPA, receitaUnicaPA: receitaUnicaPA, tipoDeOutroLocal: tipoDeOutroLocal, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
+  var api = { textoEncaminhamento: textoEncaminhamento, destinatarioEncaminhamento: destinatarioEncaminhamento, LOCAIS: LOCAIS, CIDADE_A_DEFINIR: CIDADE_A_DEFINIR, local: local, setLocal: setLocal, getLocal: getLocal, cidadeLocal: cidadeLocal, cidadesConhecidas: cidadesConhecidas, ehLinhaDataLocal: ehLinhaDataLocal, aplicarCidade: aplicarCidade, TIPOS: TIPOS, ABAS: ABAS, tipo: tipo, aba: aba, tiposDaAba: tiposDaAba, abaDoTipo: abaDoTipo, dataNoRodape: dataNoRodape, temData: temData, aposCadaLinha: aposCadaLinha, nomeDoPaciente: nomeDoPaciente, aplicarNome: aplicarNome, sanitizarNomeArquivo: sanitizarNomeArquivo, nomeArquivo: nomeArquivo, formaLPa: formaLPa, up: up, estrutura: estrutura, montar: montar, espacos: espacos, margens: margens, extrasExame: extrasExame, ESPACO_EXTRA_EXAME: ESPACO_EXTRA_EXAME, htmlRico: htmlRico, docx: docx, docxVarios: docxVarios, documentXmlVarios: documentXmlVarios, documentXml: documentXml, footerXml: footerXml, dataHoje: dataHoje, crc32: crc32, ESPACO_ANTES_DATA: ESPACO_ANTES_DATA, ehData: ehData, dataExtenso: dataExtenso, semMarcas: semMarcas, infoLinha: infoLinha, MED_ORAL: MED_ORAL, configLocal: configLocal, cabReceitaLocal: cabReceitaLocal, preventPermitido: preventPermitido, tipoOculto: tipoOculto, ajustarCabReceita: ajustarCabReceita, ajustarAtendimento: ajustarAtendimento, restaurarAtendimento: restaurarAtendimento, ajustarFolhaLocal: ajustarFolhaLocal, semNomePrescricaoPA: semNomePrescricaoPA, MODELOS_PA: MODELOS_PA, GRUPOS_DIAGNOSTICOS_PA: GRUPOS_DIAGNOSTICOS_PA, gruposDaAba: gruposDaAba, receitaUnicaPA: receitaUnicaPA, receitaUnicaPA: receitaUnicaPA, tipoDeOutroLocal: tipoDeOutroLocal, FMT: { TIT: FMT_TIT, CENTRO: FMT_CENTRO, SUB: FMT_SUB, DEST: FMT_DEST, QUEBRA: FMT_QDATA } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Receituario = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,7 +10,7 @@
 const http=require('http'),{spawn,execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const LOGIN=require('./login-t147.js');
 const SITE_DIR=path.join(__dirname,'..');
-const PREV=path.join(SITE_DIR,'previas','t251-pa-exames-cardio'); // t251 (sobre a t248)
+const PREV=path.join(SITE_DIR,'previas','t271-pa-sem-nome'); // t271 (sobre a t251)
   fs.mkdirSync(PREV,{recursive:true});
 const BASE=process.argv[2]||null;
 const PORT=+(process.env.T232_CDP||9732), SP=+(process.env.T232_HTTP||9132);
@@ -31,7 +31,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
   const endCong=sha(fs.readFileSync(path.join(SITE_DIR,'..','assets','endereco.jpg')));
   if(!BASE){
     const sw=fs.readFileSync(path.join(PREV,'sw.js'),'utf8');
-    ok(/CACHE = 'documentos-v29'/.test(sw),'prévia: sw.js com cache documentos-v29');
+    ok(/CACHE = 'documentos-v30'/.test(sw),'prévia: sw.js com cache documentos-v30');
   }
   if(!BASE) await new Promise(r=>srv.listen(SP,'127.0.0.1',r));
   const URL0=BASE||('http://127.0.0.1:'+SP+'/documentos/');
@@ -452,7 +452,7 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
       await marcarG('COLITE','Ciprofloxacino + Metronidazol');
       await marcarG('COLITE','Fly + Floratil + Buscopan');
       let ps=await pilhas();
-      const espU=['NOME:','','USO ORAL:','-CIPROFLOXACINO 500MG','TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS','','-METRONIDAZOL 400MG','TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS','','-FLY 250 MG','TOMAR 01 CÁPSULA DE 12/12H POR 5 DIAS','','-FLORATIL 200MG','TOMAR 01 COMPRIMIDO DE 12/12H POR 3 DIAS','','-BUSCOPAN COMPOSTO','TOMAR 01 COMPRIMIDO DE 8/8H SE DOR'];
+      const espU=['USO ORAL:','-CIPROFLOXACINO 500MG','TOMAR 01 COMPRIMIDO DE 12/12H POR 7 DIAS','','-METRONIDAZOL 400MG','TOMAR 01 COMPRIMIDO DE 8/8H POR 7 DIAS','','-FLY 250 MG','TOMAR 01 CÁPSULA DE 12/12H POR 5 DIAS','','-FLORATIL 200MG','TOMAR 01 COMPRIMIDO DE 12/12H POR 3 DIAS','','-BUSCOPAN COMPOSTO','TOMAR 01 COMPRIMIDO DE 8/8H SE DOR'];
       const norm=a=>{a=a.slice(); while(a.length&&a[a.length-1]==='')a.pop(); if(a[0]!==undefined) a[0]=a[0].trim(); return a;};
       ok(ps.length===1 && JSON.stringify(norm(ps[0]))===JSON.stringify(espU),'PA receita única: Colite com 2 modelos numa única folha ('+ps.length+' folha(s)) '+JSON.stringify(ps[0]));
       await E('(function(){window.__clip=null; if(!window.__clipHook){window.__clipHook=1; var w=navigator.clipboard&&navigator.clipboard.write; if(w) navigator.clipboard.write=function(items){ var it=items[0]; return it.getType("text/plain").then(function(b){return b.text();}).then(function(t){window.__clip=t;}); }; var wt=navigator.clipboard&&navigator.clipboard.writeText; if(wt) navigator.clipboard.writeText=function(t){window.__clip=t; return Promise.resolve();};}})()');
@@ -466,6 +466,54 @@ const BLOCOS=JSON.parse(fs.readFileSync(path.join(SITE_DIR,'t232-trabalho','bloc
       const npg=await E('[...document.querySelectorAll("#pilha .page")].filter(p=>getComputedStyle(p).display!=="none").length');
       await ev('Emulation.setEmulatedMedia',{media:''});
       ok(/CIPROFLOXACINO/.test(imp) && /FLY 250/.test(imp) && npg===1,'PA receita única: impressão com uma folha contendo os dois modelos ('+npg+')');
+      // ===== t271: Prescrições padrão do PA sem "NOME:" (só essa aba desse local) =====
+      const semNomeIni=ls=>!(ls||[]).some(l=>/^\s*NOME\s*:/.test(l));
+      const lerClip=async()=>{ await E('document.getElementById("bcopy").click()'); await sleep(700); let c=await E('window.__clip||""'); if(!c) c=await E('navigator.clipboard.readText().catch(function(){return "";})'); return c; };
+      ok(ps.length===1 && semNomeIni(ps[0]) && /^USO ORAL:/.test((ps[0].find(l=>l.trim())||'').trim()),'t271 PA receita única (2 modelos): tela sem "NOME:" e começa por "USO ORAL:" '+JSON.stringify(ps[0]&&ps[0].slice(0,3)));
+      ok(clip && !/NOME\s*:/.test(clip) && /^USO ORAL:/.test(clip.trim()),'t271 PA receita única: Copiar sem "NOME:" e começa por "USO ORAL:" '+JSON.stringify(clip.slice(0,60)));
+      ok(dx && !/NOME\s*:/.test(dx.txt) && /^USO ORAL:/.test(dx.txt.trim()),'t271 PA receita única: Word sem "NOME:" e começa por "USO ORAL:" '+JSON.stringify((dx&&dx.txt||'').slice(0,60)));
+      ok(!/NOME\s*:/.test(imp),'t271 PA receita única: impressão sem "NOME:"');
+      // um só modelo marcado
+      await marcarG('COLITE','Fly + Floratil + Buscopan');
+      let p1=await pilhas();
+      if(!p1.length) p1=[await linhasEditor()];
+      ok(p1.length===1 && semNomeIni(p1[0]) && /^USO\s/.test((p1[0].find(l=>l.trim())||'').trim()) && /CIPROFLOXACINO/.test(p1[0].join('\n')),'t271 PA Prescrições padrão, 1 modelo: tela sem "NOME:" e começa pela via '+JSON.stringify(p1[0]&&p1[0].slice(0,3)));
+      let c1=await lerClip();
+      ok(c1 && !/NOME\s*:/.test(c1) && /^USO\s/.test(c1.trim()),'t271 PA Prescrições padrão, 1 modelo: Copiar sem "NOME:" '+JSON.stringify(c1.slice(0,60)));
+      let d1=await docxMidia();
+      ok(d1 && !/NOME\s*:/.test(d1.txt) && /^USO\s/.test(d1.txt.trim()),'t271 PA Prescrições padrão, 1 modelo: Word sem "NOME:" '+JSON.stringify((d1&&d1.txt||'').slice(0,60)));
+      // Noripurum (modelo comum a outros locais) no PA também sem NOME:
+      await aba('exames'); await aba('prescricoes'); await sleep(200);
+      await tipo('noripurum');
+      let pn=await linhasEditor();
+      ok(semNomeIni(pn) && /^USO\s/.test((pn.find(l=>l.trim())||'').trim()) && /NORIPURUM/.test(pn.join('\n')),'t271 PA Prescrições padrão, Noripurum: sem "NOME:" '+JSON.stringify(pn.slice(0,3)));
+      // Receituários do PA continua com NOME:
+      await aba('receituarios'); await tipo('receita'); await sleep(200);
+      const lr=await linhasEditor();
+      ok(lr.some(l=>/^\s*NOME\s*:/.test(l)),'t271 PA Receituários: continua com "NOME:" '+JSON.stringify(lr.slice(0,3)));
+      // Outras abas do PA continuam como hoje (Exames com NOME:)
+      await aba('exames'); await tipo('pa-ex-hemograma-ns1'); await sleep(200);
+      let lx=await pilhas(); lx=lx.length?lx[0]:await linhasEditor();
+      ok(lx.some(l=>/^\s*NOME\s*:/.test(l)),'t271 PA Exames: continua com "NOME:" '+JSON.stringify(lx.slice(0,3)));
+      // Prescrições padrão de Congonhal e Íntegra continuam com NOME: (Imesp e Mais Saúde seguem o Padrão Softclyn, já sem NOME:)
+      for (const loc of ['congonhal','integra']) {
+        await trocar(loc); await aba('prescricoes'); await sleep(250);
+        await tipo('noripurum');
+        const pl=await linhasEditor();
+        ok(pl.some(l=>/^\s*NOME\s*:/.test(l)) && /NORIPURUM/.test(pl.join('\n')),'t271 '+loc+' Prescrições padrão (Noripurum): continua com "NOME:" '+JSON.stringify(pl.slice(0,4)));
+      }
+      for (const loc of ['imesp','mais-saude']) {
+        await trocar(loc); await aba('prescricoes'); await sleep(250);
+        await tipo('noripurum');
+        const pl=await linhasEditor();
+        ok(semNomeIni(pl) && /NORIPURUM/.test(pl.join('\n')),'t271 '+loc+' Prescrições padrão (Noripurum): segue sem "NOME:" como antes (Padrão Softclyn) '+JSON.stringify(pl.slice(0,3)));
+      }
+      // volta ao estado esperado pelo teste do acordeão: PA, Prescrições padrão, Colite com os 2 modelos marcados
+      await trocar('pronto-atendimento'); await aba('exames'); await aba('prescricoes'); await sleep(200);
+      await E('document.querySelectorAll("#lista-check input[type=checkbox]:checked").forEach(c=>c.click())'); await sleep(300);
+      if(!(await gruposE()).find(g=>g.n==='COLITE' && g.exp==='true')) await abrirG('COLITE');
+      await marcarG('COLITE','Ciprofloxacino + Metronidazol');
+      await marcarG('COLITE','Fly + Floratil + Buscopan');
       // acordeão exclusivo + contador
       let ge=await gruposE();
       ok(ge.filter(g=>g.exp==='true').length===1 && ge.find(g=>g.n==='COLITE').exp==='true','PA: só Colite aberto');
